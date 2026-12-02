@@ -160,7 +160,17 @@ main{flex:1;min-width:0;padding:1rem .9rem calc(84px + env(safe-area-inset-botto
 .sheet-body{max-width:760px;margin:0 auto;padding:1rem .9rem 6rem}
 .focus .sheet-body{font-size:1.12em;max-width:860px}
 .qtext{font-size:1.05em}
-.fig{display:block;width:100%;max-width:460px;height:auto;margin:.8rem auto;color:var(--ink)}
+.giv{display:grid;grid-template-columns:auto 1fr;gap:.25rem .75rem;align-items:baseline;font-size:.92em;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.6rem .85rem;margin:.8rem 0}
+.giv b{color:var(--ink-2);font-size:.78em;text-transform:uppercase;letter-spacing:.05em}
+.giv .m-in{font-family:"STIX Two Text",serif;font-size:1.06em}
+.giv .m-in i{font-style:italic}
+.goal{display:flex;gap:.9rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:.9rem 1rem;margin:.4rem 0 .8rem}
+.goal b.big{font-family:"Bricolage Grotesque",sans-serif;font-size:2.2em;font-weight:800;line-height:1;color:var(--wave)}
+.lvl{display:flex;gap:.4rem;flex-wrap:wrap;margin:.3rem 0}
+.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.35rem;vertical-align:1px;background:var(--ink-2)}
+.syncdot.cloud{background:var(--ok)}.syncdot.error{background:var(--ray)}
+textarea.code{min-height:70px;font-family:ui-monospace,monospace;font-size:.78em;word-break:break-all}
+.fig{display:block;width:100%;max-width:520px;height:auto;margin:.8rem auto;color:var(--ink)}
 .fig .ln{stroke:var(--ink);fill:none;stroke-width:1.6}
 .fig .thin{stroke:var(--ink-2);fill:none;stroke-width:1}
 .fig .gr{stroke:var(--line);fill:none;stroke-width:1}
@@ -171,7 +181,7 @@ main{flex:1;min-width:0;padding:1rem .9rem calc(84px + env(safe-area-inset-botto
 .fig .fill-s{fill:var(--surface-2)}
 .fig .dot{fill:var(--ray)}
 .fig .dotk{fill:var(--ink)}
-.fig text{fill:var(--ink);font-family:"Atkinson Hyperlegible",sans-serif;font-size:12px}
+.fig text{paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round;fill:var(--ink);font-family:"Atkinson Hyperlegible",sans-serif;font-size:12px}
 .fig text.it{font-family:"STIX Two Text",serif;font-style:italic;font-size:14px}
 .fig text.r{fill:var(--ray)}
 .fig text.w{fill:var(--wave)}
@@ -330,6 +340,11 @@ function MID(x1,y1,x2,y2,c='ray'){ // line with arrow in the middle
   const mx=(x1+x2)/2,my=(y1+y2)/2,a=Math.atan2(y2-y1,x2-x1),hs=8;
   return L(x1,y1,x2,y2,c)+PL([[mx-hs*Math.cos(a-.45),my-hs*Math.sin(a-.45)],[mx,my],[mx-hs*Math.cos(a+.45),my-hs*Math.sin(a+.45)]],c);
 }
+function DIM(x1,y1,x2,y2,lab,dx=0,dy=-7,anchor='middle'){ // dimension line, arrows both ends, label offset
+  const a=Math.atan2(y2-y1,x2-x1),hs=6,h=(x,y,b)=>PL([[x-hs*Math.cos(b-.45),y-hs*Math.sin(b-.45)],[x,y],[x-hs*Math.cos(b+.45),y-hs*Math.sin(b+.45)]],'thin');
+  const nx=-Math.sin(a)*5,ny=Math.cos(a)*5;
+  return L(x1,y1,x2,y2,'thin')+h(x2,y2,a)+h(x1,y1,a+Math.PI)+L(x1-nx,y1-ny,x1+nx,y1+ny,'thin')+L(x2-nx,y2-ny,x2+nx,y2+ny,'thin')+T((x1+x2)/2+dx,(y1+y2)/2+dy,lab,'',anchor);
+}
 function GRID(x0,y0,cols,rows,s){let o='';for(let i=0;i<=cols;i++)o+=L(x0+i*s,y0,x0+i*s,y0+rows*s,'gr');for(let j=0;j<=rows;j++)o+=L(x0,y0+j*s,x0+cols*s,y0+j*s,'gr');return o}
 function curve(f,x0,x1,n=120){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;p.push([+x.toFixed(2),+f(x).toFixed(2)])}return p}
 function standing(x0,y0,len,loops,amp,cls='ray'){return PL(curve(x=>y0-amp*Math.sin(loops*Math.PI*(x-x0)/len),x0,x0+len,200),cls)+PL(curve(x=>y0+amp*Math.sin(loops*Math.PI*(x-x0)/len),x0,x0+len,200),cls)}
@@ -339,52 +354,57 @@ function arcAng(cx,cy,r,a1,a2){ // angles in degrees, screen (0=right, 90=down)
 }
 // ray diagram at an interface (horizontal), angles from normal
 function rays(o){
-  const cx=150,cy=105,R=95;let s='';
-  s+=`<rect x="10" y="${cy}" width="280" height="${200-cy}" class="fill-w"/>`+L(10,cy,290,cy,'ln');
+  const cx=150,cy=105,R=95;let s='';const shadeTop=o.shade==='top';
+  s+=`<rect x="10" y="${shadeTop?10:cy}" width="280" height="${shadeTop?cy-10:200-cy}" class="fill-w"/>`+L(10,cy,290,cy,'ln');
   s+=L(cx,12,cx,198,'thin dash');
   s+=T(18,cy-8,o.top,'muted','start')+T(18,cy+18,o.bottom,'muted','start');
   const pt=(a,side,sx)=>[cx+sx*R*Math.sin(a*Math.PI/180),cy+(side==='up'?-1:1)*R*Math.cos(a*Math.PI/180)];
   (o.list||[]).forEach(r=>{const [x,y]=pt(r.a,r.side,r.sx);
     s+= r.dir==='in'?MID(x,y,cx,cy,r.c||'ray'):MID(cx,cy,x,y,r.c||'ray');
     if(r.lab){const mid=r.side==='up'?-90:90;const st=mid+(r.side==='up'?1:-1)*r.sx*r.a;const a1=Math.min(mid,st),a2=Math.max(mid,st);
-      s+=arcAng(cx,cy,30,a1,a2);const am=(a1+a2)/2*Math.PI/180;s+=T(cx+46*Math.cos(am),cy+46*Math.sin(am)+4,r.lab,'it')}
+      const ar=r.a<25?44:32;s+=arcAng(cx,cy,ar,a1,a2);
+      if(r.a<25){ // small angle: put the label on the other side of the normal
+        s+=T(cx-r.sx*8,cy+(r.side==='up'?-1:1)*ar+(r.side==='up'?4:12),r.lab,'it',r.sx<0?'start':'end');
+      }else{const am=(a1+a2)/2*Math.PI/180,lr=ar+18+(r.lab.length>3?10:0);s+=T(cx+lr*Math.cos(am),cy+lr*Math.sin(am)+5,r.lab,'it')}}
   });
+  if(o.wf){const r=(o.list||[]).find(q=>q.dir==='in');if(r){const [x,y]=pt(r.a,r.side,r.sx),ux=(cx-x)/R,uy=(cy-y)/R,nx=-uy,ny=ux;
+    [0.05,0.22,0.39].forEach((f,i)=>{const mx=x+ux*R*f,my=y+uy*R*f;s+=L(+(mx-nx*26).toFixed(1),+(my-ny*26).toFixed(1),+(mx+nx*26).toFixed(1),+(my+ny*26).toFixed(1),'ln')});
+    s+=T(x+ux*R*0.05-nx*30-(r.sx<0?4:-4),y+uy*R*0.05-ny*30+4,'vågfronter','muted',r.sx<0?'end':'start')}}
   return SV(300,205,s,o.label||'Stråle vid gränsyta');
 }
-
 /* ---------- figures ---------- */
 const FIG={};
-FIG.p5=()=>{let s=GRID(10,10,14,6,20);
-  s+=PL([[10,70],[70,70],[110,50],[110,70],[190,70],[190,90],[230,70],[290,70]],'ray');
-  s+=C(150,70,5,'dotk')+T(150,60,'P');
-  s+=AR(30,30,70,30,'ln',7)+T(50,24,'1 m/s');
-  s+=AR(250,110,210,110,'ln',7)+T(230,124,'1 m/s');
-  s+=L(150,30,190,30,'thin')+T(170,24,'1 m');
-  return SV(300,135,s,'Två pulser på väg mot varandra')};
+FIG.p5=()=>{let s=GRID(10,24,14,6,20);
+  s+=PL([[10,84],[70,84],[110,64],[110,84],[190,84],[190,104],[230,84],[290,84]],'ray');
+  s+=C(150,84,5,'dotk')+T(150,72,'P');
+  s+=AR(30,44,70,44,'ln',7)+T(50,38,'1 m/s');
+  s+=AR(250,124,210,124,'ln',7)+T(230,140,'1 m/s');
+  s+=DIM(150,12,190,12,'1 m',0,4,'middle').replace(/<text[^>]*>1 m<\/text>/,'')+T(200,16,'1 m','','start');
+  return SV(300,150,s,'Två pulser på väg mot varandra')};
 function p5opt(pts){const s0=16,x0=8,y0=8;let s=GRID(x0,y0,6,2,s0);const P=[x0+3*s0,y0+s0];
   s+=PL(pts.map(([dx,dy])=>[P[0]+dx*s0,P[1]-dy*s0]),'ray')+C(P[0],P[1],3.5,'dotk');return `<svg class="fig" viewBox="0 0 112 48" aria-hidden="true">${s}</svg>`}
 FIG.p6=(sol)=>{const s0=18,x0=20,base=110;const X=m=>x0+m*s0,Y=v=>base-v*s0;let s=GRID(x0,Y(5),16,5,s0);
-  s+=AR(x0-6,base,X(16)+14,base,'ln',6)+T(X(16)+12,base+16,'x (m)','','end');[0,5,10,15].forEach(m=>{s+=L(X(m),base,X(m),base+4,'ln')+T(X(m),base+16,m)});
+  s+=AR(x0-6,base,X(16)+16,base,'ln',6);[0,5,10,15].forEach(m=>{s+=L(X(m),base,X(m),base+4,'ln')+T(X(m),base+17,m)});s+=T(X(16)+16,base+32,'x (m)','','end');
   const pts=sol?[[0,1],[6,1],[6,3],[10,3],[10,1],[16,1]]:[[0,1],[2,1],[6,3],[6,1],[10,1],[10,3],[14,1],[16,1]];
   s+=PL(pts.map(([m,v])=>[X(m),Y(v)]),sol?'wv':'ray');
-  if(!sol){s+=AR(X(4),Y(4.4),X(5.6),Y(4.4),'ln',6)+AR(X(12),Y(4.4),X(10.4),Y(4.4),'ln',6)}
-  return SV(330,132,s,sol?'Resulterande puls efter 1,0 s':'Två pulser, 1 ruta = 1 m')};
+  if(!sol){s+=AR(X(3.6),Y(4.3),X(5.6),Y(4.3),'ln',6)+AR(X(12.4),Y(4.3),X(10.4),Y(4.3),'ln',6)+T(X(4.6),Y(4.3)-6,'4,0 m/s')+T(X(11.4),Y(4.3)-6,'4,0 m/s')}
+  s+=T(x0,Y(5)-6,'1 ruta = 1 m','muted','start');
+  return SV(340,148,s,sol?'Resulterande puls efter 1,0 s':'Två pulser, 1 ruta = 1 m')};
 FIG.p7=()=>{
-  const plot=(ox,lab,xl,period,ticks)=>{let s='';const w=180,h=34,cy=58;
-    s+=AR(ox,cy,ox+w+14,cy,'ln',6)+AR(ox,cy+h+12,ox,cy-h-16,'ln',6);
-    s+=PL(curve(x=>cy-h*Math.sin(2*Math.PI*(x-ox)/(w*period.frac)),ox,ox+w*period.span/period.frac*period.frac,160),'ray');
-    ticks.forEach(([px,t])=>{s+=L(ox+px,cy-3,ox+px,cy+3,'ln')+T(ox+px,cy+16,t)});
-    s+=L(ox-3,cy-h,ox+3,cy-h,'ln')+T(ox-6,cy-h+4,'2','','end')+L(ox-3,cy-h/2,ox+3,cy-h/2,'ln')+T(ox-6,cy-h/2+4,'1','','end');
-    s+=T(ox-4,cy-h-20,'y (cm)','','start')+T(ox+w+14,cy+30,xl,'','end')+T(ox+w/2,cy+h+30,lab,'muted');return s};
-  const w=180;let s='';
-  // y-t: T=40 ms, show 0..60 ms -> 180px => 3 px/ms ; period 120px
-  s+=(()=>{let o='';const ox=26,cy=58,h=34;o+=AR(ox,cy,ox+w+14,cy,'ln',6)+AR(ox,cy+h+12,ox,cy-h-16,'ln',6);
-    o+=PL(curve(x=>cy-h*Math.sin(2*Math.PI*(x-ox)/120),ox,ox+165,160),'ray');[[30,'10'],[60,'20'],[90,'30'],[120,'40'],[150,'50']].forEach(([px,t])=>{o+=L(ox+px,cy-3,ox+px,cy+3,'ln')+T(ox+px,cy+16,t)});
-    o+=L(ox-3,cy-h,ox+3,cy-h,'ln')+T(ox-6,cy-h+4,'2','','end')+L(ox-3,cy-h/2,ox+3,cy-h/2,'ln')+T(ox-6,cy-h/2+4,'1','','end')+T(ox+4,cy-h-12,'y (cm)','','start')+T(ox+w+14,cy+30,'t (ms)','','end')+T(ox+w/2,cy+h+32,'En punkt på strängen över tid','muted');return o})();
-  s+=(()=>{let o='';const ox=250,cy=58,h=34;o+=AR(ox,cy,ox+w+14,cy,'ln',6)+AR(ox,cy+h+12,ox,cy-h-16,'ln',6);
-    o+=PL(curve(x=>cy-h*Math.sin(2*Math.PI*(x-ox)/120),ox,ox+180,160),'ray');[[30,'4'],[60,'8'],[90,'12'],[120,'16'],[150,'20']].forEach(([px,t])=>{o+=L(ox+px,cy-3,ox+px,cy+3,'ln')+T(ox+px,cy+16,t)});
-    o+=L(ox-3,cy-h,ox+3,cy-h,'ln')+T(ox-6,cy-h+4,'2','','end')+L(ox-3,cy-h/2,ox+3,cy-h/2,'ln')+T(ox-6,cy-h/2+4,'1','','end')+T(ox+4,cy-h-12,'y (cm)','','start')+T(ox+w+14,cy+30,'x (cm)','','end')+T(ox+w/2,cy+h+32,'Hela strängen vid ett ögonblick','muted');return o})();
-  return SV(460,130,s,'y–t-graf och y–x-graf')};
+  const panel=(title,xt,unit,ticks)=>{const x0=54,cy=88,h=40,w=270,px=w/6;let s='';
+    s+=T(8,16,title,'','start');
+    for(let i=1;i<=6;i++)s+=L(x0+i*px,cy-h-6,x0+i*px,cy+h+6,'gr');[-2,-1,1,2].forEach(v=>{s+=L(x0,cy-v*h/2,x0+w,cy-v*h/2,'gr')});
+    s+=AR(x0,cy,x0+w+18,cy,'ln',6)+AR(x0,cy+h+10,x0,cy-h-20,'ln',6);
+    s+=PL(curve(x=>cy-h*Math.sin(2*Math.PI*(x-x0)/(4*px)),x0,x0+w,180),'ray');
+    [2,1,0,-1,-2].forEach(v=>{s+=T(x0-8,cy-v*h/2+4,String(v).replace('-','−'),'','end')});
+    ticks.forEach((t,i)=>{s+=T(x0+(i+1)*px,cy+h+22,t)});
+    s+=T(x0+w+18,cy+h+22,unit,'','end');
+    s+=T(x0+6,cy-h-12,'y (cm)','','start');
+    s+=T(x0+w/2,cy+h+42,xt,'muted');
+    return SV(360,186,s,title)};
+  return panel('Graf 1: en punkt på strängen','vågrätt: tid t i millisekunder','t (ms)',['10','20','30','40','50'])
+        +panel('Graf 2: hela strängen vid ett ögonblick','vågrätt: läge x längs strängen i centimeter','x (cm)',['4','8','12','16','20']);
+};
 FIG.str=(loops,len,lab)=>{let s=L(20,20,20,80,'ln')+L(320,20,320,80,'ln')+standing(20,50,300,loops,22);s+=AR(170,100,20,100,'thin',6)+AR(170,100,320,100,'thin',6)+`<rect x="140" y="92" width="60" height="16" class="fill-s" style="fill:var(--bg)"/>`+T(170,104,lab);return SV(340,112,s,`Stående våg med ${loops} bukar`)};
 FIG.p9=()=>{let s='';const A=[100,150],B=[220,150];
   [A,B].forEach(([x,y])=>{for(let k=1;k<=8;k++){const r=k*12;s+=`<path d="M${x-r},${y} A${r},${r} 0 0 1 ${x+r},${y}" class="${k%2?'thin dash':'thin'}"/>`}});
@@ -403,65 +423,145 @@ FIG.p17=()=>{let s=L(120,20,120,140,'ln')+MID(10,80,120,80)+AR(120,80,250,22)+AR
 FIG.p21=(sol)=>{let s='';for(let x=24;x<=196;x+=12)s+=L(x,150,x-10,162,'thin');for(let y=26;y<=148;y+=12)s+=L(200,y,212,y-10,'thin');
   s+=L(20,150,200,150,'ln')+L(200,150,200,18,'ln')+L(110,150,110,60,'thin dash');
   s+=MID(23.4,99.8,110,150);s+=arcAng(110,150,26,-150,-90)+T(84,112,'60°');
-  if(sol){s+=MID(110,150,200,98,'wv')+MID(200,98,95,37.4,'wv')+L(200,98,160,98,'thin dash')+arcAng(200,98,26,180,210)+T(166,90,'30°','w')}
+  if(sol){s+=MID(110,150,200,98,'wv')+MID(200,98,95,37.4,'wv')+L(200,98,150,98,'thin dash')+arcAng(200,98,32,180,210)+arcAng(200,98,32,150,180)+T(146,94,'30°','w','end')+T(146,114,'30°','w','end')}
   return SV(230,175,s,'Två vinkelräta speglar')};
-FIG.p23=(sol)=>{let s='';[[20,10],[20,100]].forEach(([x,y])=>{s+=`<rect x="${x}" y="${y}" width="14" height="70" class="fill-s"/><rect x="${x+296}" y="${y}" width="14" height="70" class="fill-s"/>`});
-  s+=L(34,45,316,45,'thin dash')+standing(34,45,282,3,20,'ln')+L(34,135,316,135,'thin dash');if(sol)s+=standing(34,135,282,6,20,'wv');
+FIG.p23=(sol)=>{let s='';[[30,10],[30,100]].forEach(([x,y])=>{s+=`<rect x="${x}" y="${y}" width="14" height="70" class="fill-s"/><rect x="${x+296}" y="${y}" width="14" height="70" class="fill-s"/>`});
+  s+=L(44,45,326,45,'thin dash')+standing(44,45,282,3,20,'ln')+L(44,135,326,135,'thin dash');if(sol)s+=standing(44,135,282,6,20,'wv');
+  s+=T(14,50,'f','it')+T(14,140,'2f','it');
   return SV(350,180,s,'Stående våg vid f och 2f')};
-FIG.p24=()=>{const g=[30,120],sx=300;let s=L(sx,10,sx,232,'ln')+L(g[0],100,g[0],140,'ln')+MID(0,120,g[0],120);
+FIG.p24=()=>{const g=[30,120],sx=300;let s=L(sx,22,sx,220,'ln')+L(g[0],100,g[0],140,'ln')+MID(0,120,g[0],120);
   [-83.2,-65.5,0,65.5,83.2].forEach(d=>{s+=MID(g[0],120,sx,120+d)+C(sx,120+d,4,'dot')});
-  s+=L(sx+10,120-65.5,sx+10,120+65.5,'thin')+T(sx+14,124,'66,0 cm','','start');
-  s+=L(sx+70,120-83.2,sx+70,120+83.2,'thin')+T(sx+74,150,'83,8 cm','','start');
-  s+=AR(165,226,g[0],226,'thin',6)+AR(165,226,sx,226,'thin',6)+T(165,220,'1,36 m')+T(g[0],96,'gitter')+T(sx,8,'skärm');
-  return SV(440,236,s,'Gitter och skärm')};
-FIG.p25=(sol)=>{const x0=30,y0=46,k=3;let s=`<rect x="${x0}" y="${y0}" width="${82*k}" height="${45*k}" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`;
-  const hx=x0+22*k;s+=MID(hx-70*Math.tan(35*Math.PI/180),y0-70,hx,y0)+L(hx,y0-40,hx,y0+45*k,'thin dash');
-  s+=arcAng(hx,y0,26,-90,-125)+T(hx-20,y0-30,'35°');
-  s+=T(x0+11*k,y0+16,'22')+T(x0-14,y0+70,'45')+T(x0+41*k,y0+45*k+18,'82')+T(x0+82*k,y0-8,'(mm)','muted','end');
-  if(sol){const ex=x0+40.6*k;s+=MID(hx,y0,ex,y0+45*k,'wv')+C(ex,y0+45*k,4,'dot')+T(ex,y0+45*k-8,'40,6 mm','w')}
-  return SV(300,200,s,'Glasblock')};
-FIG.p28=()=>{const u=22,A=[40,30],B=[40,30+6*u],X=40+8*u;let s=L(X,14,X,200,'ln')+L(A[0],A[1],X,A[1],'thin dash')+L(A[0],A[1]+3*u,X,A[1]+3*u,'thin dash')+L(A[0],A[1],B[0],B[1],'thin dash');
+  s+=L(sx,54.5,322,54.5,'thin dash')+L(sx,185.5,322,185.5,'thin dash')+DIM(318,54.5,318,185.5,'66,0 cm',8,4,'start');
+  s+=L(sx,36.8,392,36.8,'thin dash')+L(sx,203.2,392,203.2,'thin dash')+DIM(388,36.8,388,203.2,'83,8 cm',8,4,'start');
+  s+=DIM(g[0],234,sx,234,'1,36 m',0,-6)+T(g[0],94,'gitter')+T(sx,14,'skärm');
+  return SV(460,246,s,'Gitter och skärm')};
+FIG.p25=(sol)=>{const x0=34,y0=80,k=3;let s=`<rect x="${x0}" y="${y0}" width="${82*k}" height="${45*k}" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`;
+  const hx=x0+22*k;s+=MID(hx-70*Math.tan(35*Math.PI/180),y0-70,hx,y0)+L(hx,y0-60,hx,y0+45*k,'thin dash');
+  s+=arcAng(hx,y0,30,-90,-125)+T(hx-24,y0-14,'35°','','end');
+  s+=DIM(x0,y0+16,hx,y0+16,'22',0,-6)+DIM(x0-14,y0,x0-14,y0+45*k,'45',-6,4,'end')+DIM(x0,y0+45*k+14,x0+82*k,y0+45*k+14,'82',0,16)+T(x0+82*k,y0-8,'(mm)','muted','end');
+  if(sol){const ex=x0+40.6*k;s+=MID(hx,y0,ex,y0+45*k,'wv')+C(ex,y0+45*k,4,'dot')+T(ex+8,y0+45*k-8,'40,6 mm','w','start')}
+  return SV(300,250,s,'Glasblock')};
+FIG.p28=()=>{const u=22,A=[84,40],B=[84,40+6*u],X=84+8*u;let s=L(X,22,X,210,'ln')+L(A[0],A[1],X,A[1],'thin dash')+L(A[0],A[1]+3*u,X,A[1]+3*u,'thin dash');
   s+=C(A[0],A[1],5)+C(B[0],B[1],5)+C(X,A[1],3.5,'dotk')+C(X,A[1]+3*u,3.5,'dotk');
-  s+=T(A[0]-10,A[1]+4,'A','','end')+T(B[0]-10,B[1]+4,'B','','end')+T(X+8,A[1]+4,'C','','start')+T(X+8,A[1]+3*u+4,'D','','start');
-  s+=T((A[0]+X)/2,A[1]-8,'8,0 cm')+T(A[0]+6,(A[1]+B[1])/2,'6,0 cm','','start')+T(X+8,A[1]+1.5*u+4,'3,0 cm','','start');return SV(260,210,s,'Två vågkällor A och B')};
+  s+=T(A[0]-10,A[1]+4,'A','','end')+T(B[0]-10,B[1]+4,'B','','end')+T(X-8,A[1]-8,'C','','end')+T(X-8,A[1]+3*u+16,'D','','end');
+  s+=DIM(A[0],16,X,16,'8,0 cm',0,-5)+DIM(58,A[1],58,B[1],'6,0 cm',-6,4,'end')+DIM(X+16,A[1],X+16,A[1]+3*u,'3,0 cm',8,4,'start');
+  return SV(340,215,s,'Två vågkällor A och B')};
 FIG.p31=()=>{const g=[110,130],sx=230;let s=`<rect x="20" y="118" width="70" height="24" rx="8" class="fill-s"/>`+L(g[0],112,g[0],148,'ln')+L(sx,10,sx,262,'ln')+MID(90,130,g[0],130);
   [-118.6,-41.4,0,41.4,118.6].forEach(d=>{s+=C(sx,g[1]+d,4,'dotk')});s+=L(g[0],g[1],sx,g[1],'thin')+MID(g[0],g[1],sx,g[1]+118.6);
   s+=arcAng(g[0],g[1],34,0,49.9)+T(g[0]+44,g[1]+30,'49,9°','','start')+T(55,112,'ljuskälla')+T(g[0],106,'gitter');return SV(260,268,s,'Gitter och skärm')};
-FIG.p32=(sol)=>{let s=`<rect x="140" y="16" width="100" height="230" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`;
-  s+=MID(20,70,140,70)+MID(60,250,140,170)+L(105,170,175,170,'thin dash')+arcAng(140,170,24,135,180)+T(118,196,'45,0°','','end');
-  s+=L(96,70,96,170,'thin')+T(91,124,'50,0 mm','','end')+L(140,10,240,10,'thin')+T(190,8,'50,0 mm')+T(190,236,'glas','muted');
+FIG.p32=(sol)=>{let s=`<rect x="140" y="26" width="100" height="220" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s+=MID(20,70,140,70)+MID(60,250,140,170)+L(105,170,175,170,'thin dash')+arcAng(140,170,24,135,180)+T(112,196,'45,0°','','end');
+  s+=DIM(96,70,96,170,'50,0 mm',-6,4,'end')+DIM(140,12,240,12,'50,0 mm',0,-4)+T(190,236,'glas','muted');
   if(sol){s+=L(140,70,300,70,'wv')+MID(140,170,240,116.5,'wv')+MID(240,116.5,286.5,70,'wv')+C(286.5,70,4,'dot')+T(286,60,'möts','r')+L(240,116.5,286.5,116.5,'thin dash')+T(263,132,'23,3','w')}
-  return SV(320,256,s,'Två laserstrålar mot en glasplatta')};
+  return `<svg class="fig" viewBox="0 -6 320 262" role="img" aria-label="Två laserstrålar mot en glasplatta">${s}</svg>`};
 FIG.p35=()=>{let s=`<rect x="14" y="30" width="16" height="30" class="fill-s" stroke="var(--ink)"/>`+PL([[30,34],[44,22],[44,68],[30,56]],'ln');
   s+=L(44,38,290,38,'ln')+L(44,42,290,42,'ln')+`<path d="M44 52 Q167 120 290 52" class="ln"/><path d="M44 57 Q167 125 290 57" class="ln"/>`;
-  s+=`<path d="M300 28 q16 0 16 18 q0 12 -10 16 q-2 10 -10 10" class="ln"/>`+T(167,30,'A')+T(167,104,'B')+T(22,84,'H')+T(306,92,'Ö');return SV(330,100,s,'Högtalare, två slangar och öra')};
+  s+=`<path d="M300 28 q16 0 16 18 q0 12 -10 16 q-2 10 -10 10" class="ln"/>`+T(167,30,'slang A')+T(167,108,'slang B')+T(22,84,'H')+T(306,92,'Ö');return SV(330,116,s,'Högtalare, två slangar och öra')};
 FIG.p37=(sol)=>{let s=`<polygon points="40,170 160,50 280,170" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`;
-  s+=MID(0,100,110,100)+L(70,60,150,140,'thin dash')+T(48,92,'45°')+T(160,160,'glas','muted')+T(20,124,'luft','muted','start');
+  s+=MID(0,100,110,100)+L(70,60,150,140,'thin dash')+arcAng(110,100,22,180,225)+T(70,86,'45°','','end')+T(160,160,'glas','muted')+T(20,124,'luft','muted','start');
   s+=`<polyline points="150,62 160,72 170,62" class="thin"/>`;
-  if(sol){s+=MID(110,100,253.5,143.5,'wv')+MID(253.5,143.5,261.5,170,'wv')+AR(261.5,170,292,233,'wv')+L(261.5,150,261.5,230,'thin dash')+T(300,216,'64,2° mot','w','start')+T(300,230,'horisontalen','w','start')}
-  return SV(360,240,s,'Prisma 45°–45°–90°')};
+  if(sol){s+=MID(110,100,253.5,143.5,'wv')+MID(253.5,143.5,261.5,170,'wv')+AR(261.5,170,292,233,'wv')+L(261.5,150,261.5,230,'thin dash')+T(300,214,'64,2° mot','w','start')+T(300,230,'vågrätt','w','start')}
+  return SV(370,240,s,'Prisma 45°–45°–90°')};
 FIG.p38=()=>{const spk=(x,y,r)=>`<g transform="translate(${x},${y}) rotate(${r})"><rect x="-6" y="-8" width="10" height="16" class="fill-s" stroke="var(--ink)"/><polyline points="-6,-6 -16,-12 -16,12 -6,6" class="ln"/></g>`;
-  let s=T(60,18,'Figur 1','muted')+C(30,46,5,'dotk')+T(30,30,'Lena')+spk(110,46,0)+T(106,30,'A')+spk(160,46,0)+T(156,30,'B');
-  s+=T(280,18,'Figur 2','muted')+spk(250,46,-90)+spk(310,46,-90)+T(234,44,'A','','end')+T(326,44,'B','','start')+L(250,46,310,46,'thin dash')+L(250,56,250,170,'thin dash')+C(250,140,4,'dotk')+T(240,144,'P','','end');
-  return SV(360,176,s,'Två högtalare A och B')};
+  let s=T(80,18,'Figur 1','muted')+C(30,56,5,'dotk')+T(30,40,'Lena')+spk(110,56,0)+T(106,40,'A')+spk(160,56,0)+T(156,40,'B')+DIM(100,80,150,80,'d',0,16);
+  s+=T(280,18,'Figur 2','muted')+spk(250,56,-90)+spk(310,56,-90)+T(234,54,'A','','end')+T(326,54,'B','','start')+DIM(250,40,310,40,'d',0,-5)+L(250,66,250,176,'thin dash')+C(250,146,4,'dotk')+T(240,150,'P','','end')+T(258,120,'Lena går här','muted','start');
+  return SV(360,182,s,'Två högtalare A och B')};
 FIG.p39=()=>{const x0=150,y0=100,sx=50,sy=10;let s=GRID(x0-100,y0-80,8,8,20);s+=AR(x0-110,y0,x0+114,y0,'ln',6)+AR(x0,y0+86,x0,y0-92,'ln',6);
-  [-2,-1,1,2].forEach(v=>{s+=T(x0+v*sx,y0+15,v)});[-8,-6,-4,-2,2,4,6,8].forEach(v=>{s+=T(x0-5,y0-v*sy+4,v,'','end')});
+  [-2,-1,1,2].forEach(v=>{s+=T(x0+v*sx,y0+15,String(v).replace('-','−'))});[-8,-6,-4,-2,2,4,6,8].forEach(v=>{s+=T(x0-5,y0-v*sy+4,String(v).replace('-','−'),'','end')});
   s+=L(x0-1.5*sx,y0-6*sy,x0+1.5*sx,y0+6*sy,'ray')+T(x0+112,y0-6,'x (cm)','','end')+T(x0+6,y0-84,'a (m/s²)','','start');return SV(300,195,s,'a–x-graf')};
-FIG.p40=()=>{const x0=40,y0=80,sx=200,sy=130;let s=GRID(x0,y0-52,15,4,20);s+=AR(x0,y0,x0+312,y0,'ln',6)+AR(x0,y0+60,x0,y0-66,'ln',6);
+FIG.p40=()=>{const x0=46,y0=72,sx=200,sy=130;let s=GRID(x0,y0-52,15,4,26).replace(/<line[^>]*\/>/g,'');
+  for(let i=0;i<=15;i++)s+=L(x0+i*20,y0-52,x0+i*20,y0+52,'gr');for(let j=0;j<=4;j++)s+=L(x0,y0-52+j*26,x0+300,y0-52+j*26,'gr');
+  s+=AR(x0,y0,x0+320,y0,'ln',6)+AR(x0,y0+60,x0,y0-66,'ln',6);
   s+=PL(curve(t=>y0-0.38*sy*Math.cos(2*Math.PI*((t-x0)/sx)/1.2),x0,x0+300,200),'ray');
-  [[0.5,'0,5'],[1,'1,0'],[1.5,'1,5']].forEach(([t,l])=>{s+=T(x0+t*sx,y0+16,l)});[[0.4,'0,4'],[0.2,'0,2'],[-0.2,'−0,2'],[-0.4,'−0,4']].forEach(([v,l])=>{s+=T(x0-6,y0-v*sy+4,l,'','end')});
-  s+=T(x0+310,y0-6,'t (s)','','end')+T(x0+6,y0-58,'y (m)','','start');return SV(360,150,s,'Elongation–tid-graf')};
+  [[0.5,'0,5'],[1,'1,0'],[1.5,'1,5']].forEach(([t,l])=>{s+=T(x0+t*sx,y0+70,l)});s+=T(x0+324,y0+4,'t (s)','','start');
+  [[0.4,'0,4'],[0.2,'0,2'],[0,'0'],[-0.2,'−0,2'],[-0.4,'−0,4']].forEach(([v,l])=>{s+=T(x0-8,y0-v*sy+4,l,'','end')});
+  s+=T(x0+6,y0-58,'y (m)','','start');return SV(400,150,s,'Elongation–tid-graf')};
 FIG.p45=()=>{let s=`<rect x="40" y="10" width="290" height="30" class="fill-s"/>`+`<polygon points="40,40 300,40 92.9,144.6" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`;
-  s+=MID(17.8,106.9,150,40)+MID(150,40,225,77.9)+AR(225,77.9,330,77.9)+L(300,40,330,40,'thin dash')+C(150,40,3.5,'dotk')+T(150,32,'P');
-  s+=T(185,24,'etanol, n = 1,36')+arcAng(40,40,22,0,63.2)+T(70,62,'63,2°','','start')+T(140,96,'glas','muted')+T(60,150,'luft','muted')+T(190,120,'luft','muted');
+  s+=MID(17.8,106.9,150,40)+MID(150,40,225,77.9)+AR(225,77.9,330,77.9)+L(300,40,330,40,'thin dash')+C(150,40,3.5,'dotk')+T(150,56,'P');
+  s+=T(318,30,'etanol, n = 1,36','','end')+arcAng(40,40,22,0,63.2)+T(70,62,'63,2°','','start')+T(140,96,'glas','muted')+T(60,150,'luft','muted')+T(190,120,'luft','muted');
   s+=`<polyline points="89.3,137.5 96.4,133.9 100,141" class="thin"/>`;return SV(340,160,s,'Prisma med etanol på ovansidan')};
 FIG.p47=()=>{let s='';const w=280,x0=20;for(let i=0;i<9;i++)s+=`<rect x="${x0+i*w/8-6}" y="14" width="12" height="6" rx="2" class="dotk" style="fill:var(--ink)"/>`;
   for(let i=0;i<13;i++)s+=`<rect x="${x0+i*w/12-6}" y="44" width="12" height="6" rx="2" style="fill:var(--ink)"/>`;
   s+=T(x0+w+16,22,'med luft','','start')+T(x0+w+16,52,'med vätska','','start');return SV(390,62,s,'Interferensmönster med luft och med vätska')};
-FIG.p48=()=>{const u=25,A=[40,200],B=[240,200],mx=140,P=[mx+1.76*u,200-5.21*u],Q=[P[0]+5.6*u,P[1]];let s=L(10,200,350,200,'thin dash')+L(mx,30,mx,226,'thin dash');
+FIG.p48=()=>{const u=25,A=[40,200],B=[240,200],mx=140,P=[mx+1.76*u,200-5.21*u],Q=[P[0]+5.6*u,P[1]];let s=L(10,200,350,200,'thin dash')+L(mx,24,mx,230,'thin dash');
   s+=C(A[0],A[1],5)+C(B[0],B[1],5)+C(P[0],P[1],4,'dotk')+C(Q[0],Q[1],4,'dotk')+T(A[0],190,'A')+T(B[0],190,'B')+T(P[0],P[1]+18,'P')+T(Q[0],Q[1]+18,'Q');
-  s+=L(A[0],214,B[0],214,'thin')+T(150,228,'8,00')+L(mx,38,P[0],38,'thin')+T((mx+P[0])/2,32,'1,76')+L(P[0],38,Q[0],38,'thin')+T((P[0]+Q[0])/2,32,'5,60')+L(mx-14,P[1],mx-14,200,'thin')+T(mx-18,140,'5,21','','end')+T(20,26,'(cm)','muted','start');
-  return SV(360,234,s,'Vågkällor A och B, punkter P och Q')};
+  s+=DIM(A[0],222,B[0],222,'8,00',30,16)+DIM(mx,40,P[0],40,'1,76',0,-6)+DIM(P[0],40,Q[0],40,'5,60',0,-6)+DIM(mx-14,P[1],mx-14,200,'5,21',-6,4,'end')+L(P[0],34,P[0],P[1],'thin dash')+L(Q[0],34,Q[0],P[1],'thin dash')+T(14,24,'(cm)','muted','start');
+  return SV(360,246,s,'Vågkällor A och B, punkter P och Q')};/* ---------- extra figures ---------- */
+function SPR(x,y1,y2,n=10){const p=[[x,y1],[x,y1+6]],seg=(y2-y1-12)/n;for(let i=0;i<n;i++)p.push([x+(i%2?-8:8),+(y1+6+seg*(i+0.5)).toFixed(1)]);p.push([x,y2-6],[x,y2]);return PL(p,'ln')}
+function CEIL(x1,x2,y){let s=L(x1,y,x2,y,'ln');for(let x=x1+4;x<=x2;x+=10)s+=L(x,y,x-8,y-8,'thin');return s}
+function MASS(x,y,lab){return `<rect x="${x-16}" y="${y}" width="32" height="24" rx="3" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`+(lab?T(x+22,y+16,lab,'','start'):'')}
+FIG.spring=(pull)=>{const k=4,top=14;let s=CEIL(30,pull?330:250,top);
+  const a=70,b=170,c=280;
+  s+=SPR(a,top,top+20*k)+T(a,top+20*k+16,'utan vikt','muted');
+  s+=DIM(a-26,top,a-26,top+20*k,'20 cm',-6,4,'end');
+  s+=SPR(b,top,top+28*k)+MASS(b,top+28*k,'0,50 kg');
+  s+=L(a+12,top+20*k,b+40,top+20*k,'thin dash')+DIM(b+34,top+20*k,b+34,top+28*k,'8,0 cm',6,4,'start');
+  s+=T(b,top+28*k+42,'hänger still','muted');
+  if(pull){s+=SPR(c,top,top+38*k,12)+MASS(c,top+38*k,'')+L(b+16,top+28*k,c+40,top+28*k,'thin dash')+DIM(c+30,top+28*k,c+30,top+38*k,'10,0 cm',6,4,'start')+T(c,top+38*k+42,'dras ner, släpps','muted')}
+  return SV(pull?370:300,pull?226:186,s,'Fjäder med och utan vikt')};
+FIG.springPull=()=>FIG.spring(true);
+FIG.p2=()=>{const top=14,x=90;let s=CEIL(40,140,top)+SPR(x,top,92,10)+MASS(x,92,'');
+  const yj=104,A=40;s+=L(150,yj,300,yj,'thin dash')+L(150,yj-A,300,yj-A,'thin dash')+L(150,yj+A,300,yj+A,'thin dash');
+  s+=T(306,yj-A+4,'övre vändläge','','start')+T(306,yj+4,'jämviktsläge','','start')+T(306,yj+A+4,'nedre vändläge','','start');
+  s+=AR(200,yj,200,yj-A+2,'thin',6)+AR(200,yj,200,yj+A-2,'thin',6)+T(210,yj-A/2+4,'A','it','start');
+  s+=AR(x+30,80,x+30,128,'ray',7)+AR(x+30,128,x+30,80,'ray',7);
+  return SV(410,160,s,'Vikt som svänger i en fjäder')};
+FIG.p10q=()=>{let s=`<rect x="40" y="30" width="260" height="50" class="fill-s"/>`+L(40,30,300,30,'ln')+L(40,80,300,80,'ln');
+  s+=T(40,22,'öppen','muted')+T(300,22,'öppen','muted')+DIM(40,100,300,100,'0,9 m',0,16);
+  s+=C(16,55,9,'dotk')+T(16,80,'Peter','','middle')+AR(28,55,38,55,'ray',5);
+  return SV(320,126,s,'Stuprör öppet i båda ändar')};
+FIG.dopp=(mot)=>{const cy=70,W=340;const car=mot?150:190,obs=mot?314:26;let s='';
+  for(let k=1;k<=4;k++){const cx=car-k*19,r=k*30;s+=`<circle cx="${cx}" cy="${cy}" r="${r}" class="thin"/>`}
+  s+=`<rect x="${car-22}" y="${cy-12}" width="44" height="16" rx="4" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/>`+C(car-12,cy+6,4,'dotk')+C(car+12,cy+6,4,'dotk');
+  s+=AR(car-14,cy-24,car+20,cy-24,'ray',7)+T(car+3,cy-30,mot?'30 m/s':'25 m/s','r');
+  s+=C(obs,cy-14,6,'dotk')+L(obs,cy-8,obs,cy+14,'ln')+L(obs,cy+14,obs-6,cy+28,'ln')+L(obs,cy+14,obs+6,cy+28,'ln')+T(obs,cy+44,'du');
+  s+=T(mot?250:90,cy+60,mot?'tätare vågtoppar framför':'glesare vågtoppar bakom','muted');
+  return SV(W,140,s,mot?'Bil på väg mot observatör':'Bil på väg bort från observatör')};
+FIG.doppMot=()=>FIG.dopp(true);FIG.doppBort=()=>FIG.dopp(false);
+FIG.p16=()=>{let s=L(40,14,40,74,'ln')+L(40,86,40,146,'ln')+L(36,77,44,77,'thin')+L(36,83,44,83,'thin');
+  s+=AR(4,80,30,80,'ray',6)+L(290,10,290,150,'ln')+L(40,80,290,80,'thin dash')+L(40,80,290,30,'thin dash');
+  s+=arcAng(40,80,70,-11.3,0)+T(118,74,'α','it','start')+T(40,8,'D (dubbelspalt)','','start')+T(290,166,'S (skärm)')+C(290,30,4,'dotk')+T(284,26,'minimum','','end');
+  return SV(320,172,s,'Dubbelspalt och skärm')};
+FIG.p20=()=>{const y=60;let s=`<rect x="10" y="14" width="160" height="92" class="fill-w"/>`+L(170,14,170,106,'ln');
+  s+=PL(curve(x=>y-24*Math.sin(2*Math.PI*(x-10)/40),10,170,140),'ray')+PL(curve(x=>y-24*Math.sin(2*Math.PI*(x-170)/64),170,330,140),'ray');
+  s+=T(90,124,'högre n: långsam, kort λ')+T(250,124,'lägre n: snabb, lång λ')+DIM(30,8+0,70,8,'λ',0,-2).replace(/<text[^>]*>λ<\/text>/,'')+T(50,10,'λ₁','it')+DIM(202,8,266,8,'',0,0)+T(234,10,'λ₂','it');
+  return `<svg class="fig" viewBox="0 -8 340 140" role="img" aria-label="Våglängden ökar när vågen går till lägre brytningsindex">${s}</svg>`};
+FIG.p34=()=>{const x0=40,k=2;let s='';
+  const row=(y,len,loops,lab)=>{let o=`<rect x="${x0-24}" y="${y-12}" width="22" height="24" rx="3" class="fill-s" stroke="var(--ink)"/>`+L(x0+len*k,y-24,x0+len*k,y+24,'ln')+L(x0+len*k,y+24,x0+len*k+14,y+24,'ln');
+    o+=standing(x0,y,len*k,loops,14,'ray')+DIM(x0,y+36,x0+len*k,y+36,lab,0,14);return o};
+  s+=T(x0-24,16,'Före (vibratorn till vänster)','','start')+row(44,90,4,'90 cm, λ = 45 cm, v = 17 m/s');
+  s+=T(x0-24,118,'Efter, samma frekvens','','start')+row(146,144,3,'144 cm, v = ?');
+  
+  return SV(350,206,s,'Gummiband före och efter')};
+FIG.p36=()=>{let s=AR(10,70,92,70,'ray',7)+`<rect x="94" y="56" width="8" height="28" class="fill-s" stroke="var(--ink)"/>`+L(240,10,240,130,'ln');
+  s+=T(98,48,'gitter 500 linjer/mm')+T(46,62,'λ = 532 nm','r')+T(240,146,'skärm');
+  return SV(290,152,s,'Laser, gitter och skärm')};
+FIG.p42=(sol)=>{const tube=(x,m,lab)=>{const top=26,bot=166,w=44;let o=L(x-w/2,top,x-w/2,bot,'ln')+L(x+w/2,top,x+w/2,bot,'ln')+L(x-w/2,bot,x+w/2,bot,'ln');
+    if(m){o+=PL(curve(y=>x-18*Math.abs(Math.sin(m*Math.PI/2*(bot-y)/(bot-top))),top,bot,80).map(([y,xx])=>[xx,y]),'wv')+PL(curve(y=>x+18*Math.abs(Math.sin(m*Math.PI/2*(bot-y)/(bot-top))),top,bot,80).map(([y,xx])=>[xx,y]),'wv');
+      o+=T(x+w/2+6,bot+4,'N','r','start')+T(x+w/2+6,top+4,'B','w','start');if(m===3){o+=T(x+w/2+6,top+(bot-top)/3+4,'N','r','start')+T(x+w/2+6,top+2*(bot-top)/3+4,'B','w','start')}}
+    else o+=`<rect x="${x-w/2+1}" y="${top}" width="${w-2}" height="${bot-top}" class="fill-w"/>`+T(x,100,'luft','muted');
+    o+=T(x,bot+20,lab);return o};
+  let s;if(sol)s=tube(90,1,'grundton: L = λ/4')+tube(250,3,'1:a övertonen: L = 3λ/4');
+  else s=tube(150,0,'botten sluten')+AR(100,14,140,22,'ray',6)+T(96,12,'blås','','end');
+  return SV(340,196,s,'Mätglas, slutet i botten')};
+FIG.p43=()=>{const top=34,bot=196,sc=0.19;let s='';
+  const tube=(x,mm,lab)=>{const wl=top+mm*sc;let o=`<rect x="${x-18}" y="${wl}" width="36" height="${bot-wl}" class="fill-w"/>`+L(x-18,top,x-18,bot,'ln')+L(x+18,top,x+18,bot,'ln')+L(x-18,bot,x+18,bot,'ln');
+    o+=DIM(x+30,top,x+30,wl,lab,6,4,'start');return o};
+  s+=tube(80,409,'409 mm')+tube(230,682,'682 mm');
+  [80,230].forEach(x=>{s+=`<rect x="${x-14}" y="${top-18}" width="28" height="12" rx="2" class="fill-s" stroke="var(--ink)"/>`});
+  s+=T(80,12,'1:a resonans')+T(230,12,'2:a resonans')+T(155,bot-8,'vatten','muted')+T(155,40,'620 Hz','r');
+  return SV(330,204,s,'Resonansrör med vatten')};
+FIG.p46=()=>{const x0=40,y0=80,A=50,w=260,T0=2.4;let s=AR(x0,y0,x0+w+16,y0,'ln',6)+AR(x0,y0+A+12,x0,y0-A-16,'ln',6);
+  s+=PL(curve(x=>y0-A*Math.sin(2*Math.PI*(x-x0)/w),x0,x0+w,160),'ray');
+  s+=L(x0,y0-A,x0+w,y0-A,'thin dash')+L(x0,y0-A/2,x0+w/12,y0-A/2,'thin dash')+L(x0+w/12,y0-A/2,x0+w/12,y0,'thin dash')+C(x0+w/12,y0-A/2,4,'dotk');
+  s+=T(x0-6,y0-A+4,'A','it','end')+T(x0-6,y0-A/2+4,'0,5A','','end')+T(x0+w/12,y0+16,'t = ?')+T(x0+w,y0+16,'2,4 s')+T(x0+w+16,y0-6,'t','it','end')+T(x0+6,y0-A-14,'y','it','start');
+  return SV(330,150,s,'Svängning från jämviktsläget')};
+FIG.p47fr=FIG.p47;
+FIG.p47=()=>{let s=`<polygon points="70,40 260,40 290,20 100,20" class="fill-s" stroke="var(--ink)"/><rect x="70" y="40" width="190" height="80" class="fill-w" stroke="var(--ink)" stroke-width="1.5"/><polygon points="260,40 290,20 290,100 260,120" class="fill-s" stroke="var(--ink)"/>`;
+  s+=`<rect x="10" y="66" width="44" height="18" rx="9" class="fill-s" stroke="var(--ink)"/>`+AR(54,75,80,75,'ray',6)+`<rect x="76" y="66" width="8" height="18" style="fill:var(--ink)"/>`;
+  s+=L(250,48,250,112,'ln')+T(32,60,'laser')+T(80,138,'dubbelspalt')+T(250,138,'papper')+T(165,84,'luft, sedan vätska','muted');
+  return SV(310,146,s,'Glasbehållare med laser, dubbelspalt och papper')+FIG.p47fr()};
+
 /* ---------- topics ---------- */
 const ICON={
  svang:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3m0 0-3 1.5 6 2-6 2 6 2-3 1.5v1"/><rect x="8" y="15" width="8" height="6" rx="1.5"/></svg>',
@@ -604,364 +704,431 @@ const FORM={
 /* ---------- tasks ---------- */
 const TASKS=[
 {n:1,t:'svang',p:[2,0,0],title:'Fart i jämviktsläget',
- q:'En partikel svänger harmoniskt med amplituden 2,0 cm och frekvensen 12 Hz. Hur stor är farten när den passerar jämviktsläget?',
- hint:'I jämviktsläget är farten störst. Vilken formel ger största farten?',
- steps:[['Idé','I jämviktsläget är farten maximal, så vi söker <span class="m"><i>v</i><sub>max</sub></span>.'],
- ['Formel',EQ(`<i>v</i><sub>max</sub> = <i>Aω</i> &nbsp;och&nbsp; <i>ω</i> = 2π<i>f</i> &nbsp;⇒&nbsp; <i>v</i><sub>max</sub> = 2π<i>fA</i>`)],
+ q:'En partikel utför en harmonisk svängning, alltså svänger fram och tillbaka kring ett jämviktsläge som en vikt i en fjäder. Amplituden (största utslaget) är 2,0 cm och frekvensen är 12 Hz. Hur stor är partikelns fart när den passerar jämviktsläget?',
+ giv:[['Givet','<i>A</i> = 2,0 cm = 0,020 m, &nbsp;<i>f</i> = 12 Hz'],['Sökt','farten <i>v</i> i jämviktsläget']],
+ hint:'I jämviktsläget är farten som störst. Vilken formel ger största farten?',
+ steps:[['Idé','I jämviktsläget går partikeln som snabbast, så vi söker den största farten <span class="m"><i>v</i><sub>max</sub></span>.'],
+ ['Formel',EQ(`<i>v</i><sub>max</sub> = <i>Aω</i> &nbsp;där&nbsp; <i>ω</i> = 2π<i>f</i> &nbsp;⇒&nbsp; <i>v</i><sub>max</sub> = 2π<i>f</i>·<i>A</i>`)],
  ['Insättning',EQ(`<i>v</i><sub>max</sub> = 2π · 12 · 0,020 ≈ 1,51 m/s`)]],
- ans:'≈ 1,5 m/s',trap:'2,0 cm = 0,020 m.'},
+ ans:'≈ 1,5 m/s',trap:'Gör om cm till m innan du räknar: 2,0 cm = 0,020 m.'},
 {n:2,t:'svang',p:[1,0,0],title:'Vilket påstående är fel?',
- q:'En vikt hänger i en fjäder och svänger upp och ner. Vilket påstående är <b>felaktigt</b>?',
+ q:'En vikt hänger i en fjäder och svänger upp och ner. Vändlägena är de punkter där vikten vänder, alltså högsta och lägsta läget. Vilket av påståendena är <b>felaktigt</b>?',fig:'p2',
  choice:{opts:['Kraften i fjädern är störst i ett vändläge.','Accelerationen är störst i ett vändläge.','Hastigheten är störst i ett vändläge.','Elongationen är störst i ett vändläge.'],correct:2},
  hint:'Vad gör vikten precis när den vänder?',
  steps:[['Idé','I ett vändläge byter vikten riktning, så den står stilla ett ögonblick: <span class="m"><i>v</i> = 0</span>.'],
- ['Kontroll','Elongationen är störst där (det är definitionen av vändläge). Eftersom <span class="m"><i>a</i> = −<i>ω</i>²<i>y</i></span> är accelerationen också störst där. I nedre vändläget är fjädern som mest utdragen, så kraften i fjädern är störst.'],
- ['Svar','Det felaktiga påståendet är att hastigheten är störst i ett vändläge.']],
+ ['Kontroll','<b>Elongationen</b> (avståndet från jämviktsläget) är störst där, det är definitionen av vändläge. Eftersom <span class="m"><i>a</i> = −<i>ω</i>²<i>y</i></span> är också <b>accelerationen</b> störst där. I nedre vändläget är fjädern som mest utdragen, så <b>kraften i fjädern</b> är störst där.'],
+ ['Svar','Det felaktiga påståendet är att hastigheten är störst i ett vändläge. Farten är störst i jämviktsläget.']],
  ans:'”Hastigheten är störst i ett vändläge” är fel.'},
 {n:3,t:'svang',p:[1,0,0],title:'Största hastighet',
- q:'Amplituden är 4,0 cm och svängningstiden 1,6 s. Beräkna största hastigheten.',
+ q:'En partikel svänger harmoniskt med amplituden 4,0 cm och svängningstiden (perioden) 1,6 s. Beräkna partikelns största hastighet.',
+ giv:[['Givet','<i>A</i> = 0,040 m, &nbsp;<i>T</i> = 1,6 s'],['Sökt','<i>v</i><sub>max</sub>']],
  hint:'Byt ut ω mot 2π/T.',
- steps:[['Formel',EQ(`<i>v</i><sub>max</sub> = <i>Aω</i> = <i>A</i>·${F('2π','<i>T</i>')}`)],
+ steps:[['Formel',EQ(`<i>v</i><sub>max</sub> = <i>Aω</i> &nbsp;och&nbsp; <i>ω</i> = ${F('2π','<i>T</i>')}`)],
  ['Insättning',EQ(`<i>v</i><sub>max</sub> = 0,040 · ${F('2π','1,6')} ≈ 0,157 m/s`)]],
  ans:'≈ 0,16 m/s'},
 {n:4,t:'svang',p:[2,0,0],title:'Fjäderns svängningstid',
- q:'En 20 cm lång fjäder förlängs 8,0 cm när en vikt på 0,50 kg hängs i den. Vikten sätts i svängning. Bestäm svängningstiden.',
- hint:'Ta fram fjäderkonstanten från förlängningen först.',
- steps:[['Formel',EQ(`<i>k</i> = ${F('<i>mg</i>','Δ<i>l</i>')} &nbsp;och&nbsp; <i>T</i> = 2π${S(F('<i>m</i>','<i>k</i>'))}`)],
+ q:'En 20 cm lång spiralfjäder förlängs 8,0 cm när en vikt med massan 0,50 kg hängs i den. Vikten sätts sedan i svängning upp och ner. Bestäm svängningstiden.',fig:'spring',
+ giv:[['Givet','Δ<i>l</i> = 0,080 m, &nbsp;<i>m</i> = 0,50 kg'],['Sökt','perioden <i>T</i>']],
+ hint:'Ta först fram fjäderkonstanten k från förlängningen. Då hänger vikten still, så fjäderkraften = tyngden.',
+ steps:[['Idé','När vikten hänger still är fjäderkraften lika stor som tyngdkraften: <span class="m"><i>k</i>·Δ<i>l</i> = <i>mg</i></span>.'],
+ ['Formel',EQ(`<i>k</i> = ${F('<i>mg</i>','Δ<i>l</i>')} &nbsp;och&nbsp; <i>T</i> = 2π${S(F('<i>m</i>','<i>k</i>'))}`)],
  ['Insättning',EQ(`<i>k</i> = ${F('0,50 · 9,82','0,080')} ≈ 61,4 N/m`)],
  ['Insättning',EQ(`<i>T</i> = 2π${S(F('0,50','61,4'))} ≈ 0,567 s`)],
- ['Idé','Genväg: sätt in k i T så försvinner m: <span class="m"><i>T</i> = 2π√(Δ<i>l</i>/<i>g</i>)</span>.']],
- ans:'≈ 0,57 s',trap:'Fjäderns längd 20 cm behövs inte.'},
+ ['Idé','Genväg: sätt in k i formeln för T så försvinner m: <span class="m"><i>T</i> = 2π√(Δ<i>l</i>/<i>g</i>)</span>.']],
+ ans:'≈ 0,57 s',trap:'Fjäderns längd 20 cm behövs inte, bara förlängningen 8,0 cm.'},
 {n:5,t:'puls',p:[1,0,0],title:'Pulser efter 1,5 s',
- q:'Två pulser rör sig mot varandra med farten 1 m/s. Vilken figur visar läget 1,5 s senare?',fig:'p5',
+ q:'Två pulser rör sig mot varandra längs ett rep, båda med farten 1 m/s. Figuren visar läget vid en viss tidpunkt. Skalan står uppe till höger: <b>1 m motsvarar 2 rutor</b>. Vilken figur visar repet 1,5 s senare? Svarsalternativen har samma skala och är centrerade kring P.',fig:'p5',
+ giv:[['Givet','<i>v</i> = 1 m/s för båda, &nbsp;<i>t</i> = 1,5 s, &nbsp;1 ruta = 0,5 m'],['Sökt','repets form efter 1,5 s']],
  choice:{svg:true,opts:[p5opt([[-3,0],[-2,0],[-2,-1],[2,1],[2,0],[3,0]]),p5opt([[-3,0],[3,0]]),p5opt([[-3,0],[-1,0],[-1,-1],[1,1],[1,0],[3,0]]),p5opt([[-3,0],[-1,0],[0,1],[0,-1],[1,0],[3,0]]),p5opt([[-3,0],[-1,0],[0,-1],[0,1],[1,0],[3,0]])],correct:2},
- hint:'Titta på skalan: hur många rutor är 1 m?',
- steps:[['Idé','Pilen ”1 m” täcker 2 rutor, så 1 ruta = 0,5 m.'],
+ hint:'Räkna hur många rutor varje puls hinner flytta, flytta dem, och addera höjderna där de överlappar.',
+ steps:[['Idé','Skalan visar att 1 m = 2 rutor, alltså 1 ruta = 0,5 m.'],
  ['Formel',EQ(`<i>s</i> = <i>vt</i> = 1 · 1,5 = 1,5 m = 3 rutor`)],
- ['Insättning','Pulsernas framkanter börjar 2 rutor från P. Efter 3 rutor har båda passerat P med 1 ruta. Pulserna (2 rutor långa) överlappar då exakt på sträckan 1 ruta på var sida om P.'],
- ['Insättning','Addera: vänstra pulsen går från 0 till +1, den högra från −1 till 0 på samma sträcka. Summan går från −1 till +1 och passerar 0 vid P.']],
+ ['Insättning','Vänstra pulsen (lutar uppåt, 2 rutor lång) slutar 2 rutor till vänster om P. Efter 3 rutor ligger den från 1 ruta vänster om P till 1 ruta höger om P. Högra pulsen (lutar nedåt-in) flyttas lika långt åt vänster och hamnar på samma sträcka.'],
+ ['Insättning','Nu överlappar de helt. Addera höjderna: vänstra går från 0 till +1 ruta, högra från −1 till 0. Summan går från −1 till +1, rakt genom P.'],
+ ['Svar','Det är figur C: en sned linje från −1 till +1 med lodräta kanter, centrerad i P.']],
  ans:'Figur C'},
 {n:6,t:'puls',p:[1,0,0],title:'Konstruera resulterande puls',
- q:'Två pulser rör sig mot varandra med 4,0 m/s. Rita den resulterande pulsen 1,0 s senare.',fig:'p6',
+ q:'Två pulser rör sig mot varandra med utbredningshastigheten 4,0 m/s. Figuren visar deras lägen vid en viss tidpunkt (1 ruta = 1 m). Hur ser den resulterande pulsen ut 1,0 s senare?',fig:'p6',
+ giv:[['Givet','<i>v</i> = 4,0 m/s, &nbsp;<i>t</i> = 1,0 s, &nbsp;1 ruta = 1 m'],['Sökt','repets form efter 1,0 s']],
  hint:'Flytta varje puls 4 m och addera höjderna ruta för ruta.',
  steps:[['Formel',EQ(`<i>s</i> = <i>vt</i> = 4,0 · 1,0 = 4,0 m`)],
- ['Insättning','Vänstra pulsen (stiger från 2 m till 6 m) flyttas till 6–10 m. Högra pulsen (sjunker från 10 m till 14 m) flyttas till 6–10 m.'],
- ['Insättning','På 6–10 m: den ena växer 0 → 2 rutor, den andra minskar 2 → 0. Summan är 2 rutor överallt.'],
+ ['Insättning','Vänstra pulsen stiger från x = 2 m till 6 m. Flyttad 4 m åt höger hamnar den på 6–10 m. Högra pulsen sjunker från x = 10 m till 14 m. Flyttad 4 m åt vänster hamnar den på 6–10 m.'],
+ ['Insättning','På 6–10 m växer den ena från 0 till 2 rutor medan den andra minskar från 2 till 0. Summan är 2 rutor överallt.'],
  ['Figur',FIG.p6(true)]],
- ans:'En rektangel, 2 rutor hög över strängens nivå, mellan x = 6 m och 10 m.'},
+ ans:'En rektangel, 2 rutor hög, mellan x = 6 m och x = 10 m.'},
 {n:7,t:'puls',p:[3,0,0],title:'Frekvens, våglängd och fart',
- q:'En våg går längs en sträng. Vänstra grafen visar hur en punkt rör sig över tiden, högra hur hela strängen ser ut vid ett ögonblick. Bestäm a) frekvensen, b) våglängden, c) utbredningshastigheten.',fig:'p7',
- hint:'Vilken graf ger perioden och vilken ger våglängden?',
- steps:[['Idé','y–t-grafen ger perioden <span class="m"><i>T</i></span>, y–x-grafen ger våglängden <span class="m"><i>λ</i></span>.'],
- ['Formel',EQ(`a) <i>f</i> = ${F('1','<i>T</i>')} = ${F('1','0,040')} = 25 Hz`)],
- ['Insättning','b) En hel våg i y–x-grafen är 16 cm: <span class="m"><i>λ</i> = 0,16 m</span>.'],
+ q:'En transversell våg går längs en sträng. I båda graferna är <b>y elongationen</b>: hur långt strängen är ute från viloläget. <b>Graf 1</b> följer en enda punkt på strängen över tiden. <b>Graf 2</b> är en ögonblicksbild av hela strängen, där <b>x</b> är läget längs strängen. Bestäm a) frekvensen, b) våglängden, c) utbredningshastigheten.',fig:'p7',
+ giv:[['Givet','graf 1 (y mot tid), graf 2 (y mot läge)'],['Sökt','a) <i>f</i> &nbsp; b) <i>λ</i> &nbsp; c) <i>v</i>']],
+ hint:'Graf 1 har tid på vågräta axeln, graf 2 har sträcka. Vilken ger då perioden och vilken våglängden?',
+ steps:[['Idé','Graf 1 (y mot tid) ger perioden <span class="m"><i>T</i></span>: tiden för en hel våg. Graf 2 (y mot läge) ger våglängden <span class="m"><i>λ</i></span>: längden av en hel våg.'],
+ ['Formel',EQ(`a) Graf 1: en hel period är 40 ms. &nbsp;<i>f</i> = ${F('1','<i>T</i>')} = ${F('1','0,040')} = 25 Hz`)],
+ ['Insättning','b) I graf 2 är en hel våg 16 cm lång: <span class="m"><i>λ</i> = 0,16 m</span>.'],
  ['Formel',EQ(`c) <i>v</i> = <i>fλ</i> = 25 · 0,16 = 4,0 m/s`)]],
- ans:'a) 25 Hz &nbsp; b) 0,16 m &nbsp; c) 4,0 m/s'},
+ ans:'a) 25 Hz &nbsp; b) 0,16 m &nbsp; c) 4,0 m/s',trap:'Läs av en hel våg (topp till topp), inte en halv.'},
 {n:8,t:'staende',p:[2,0,0],title:'Stående våg, 200 Hz',
- q:'En sträng spänd mellan två fästen svänger som i figuren. Tonen är 200 Hz. Hur fort går en transversell våg med denna frekvens i strängen?',fig:'str:4:1,00 m',
- hint:'Varje buk är en halv våglängd.',
+ q:'En sträng som är fastspänd i båda ändarna svänger med en stående våg som i figuren. Från strängen hörs en ton med frekvensen 200 Hz. Hur fort går en transversell fortskridande våg med denna frekvens i strängen?',fig:'str:4:1,00 m',
+ giv:[['Givet','<i>L</i> = 1,00 m, 4 bukar, &nbsp;<i>f</i> = 200 Hz'],['Sökt','vågfarten <i>v</i>']],
+ hint:'Varje buk (”loop”) är en halv våglängd.',
  steps:[['Formel',EQ(`<i>L</i> = <i>n</i>·${F('<i>λ</i>','2')} &nbsp;⇒&nbsp; <i>λ</i> = ${F('2<i>L</i>','<i>n</i>')}`)],
  ['Insättning',EQ(`<i>λ</i> = ${F('2 · 1,00','4')} = 0,50 m`)],
  ['Formel',EQ(`<i>v</i> = <i>fλ</i> = 200 · 0,50 = 100 m/s`)]],
  ans:'100 m/s'},
 {n:9,t:'interf',p:[1,0,0],title:'Vägskillnad PA − PB',
- q:'Plana vattenvågor med våglängden λ passerar två små öppningar A och B. Hur stor är vägskillnaden mellan PA och PB?',fig:'p9',
+ q:'Plana vattenvågor med våglängden λ kommer underifrån och passerar två små öppningar A och B i en barriär. Från varje öppning sprids nya halvcirkelformade vågor. Streckade linjer är vågtoppar, heldragna är vågdalar. Hur stor är vägskillnaden PA − PB?',fig:'p9',
  choice:{opts:['2λ','2,5λ','1,5λ','0,5λ','λ'],correct:4},
- hint:'Avståndet mellan två heldragna cirklar är λ. Räkna cirklarna till P.',
- steps:[['Idé','Två cirklar av samma sort (två vågdalar) ligger en våglängd isär.'],
- ['Insättning','P ligger på den 4:e vågdalen räknat från A och på den 3:e från B.'],
+ hint:'Avståndet mellan två heldragna cirklar (två dalar) är λ. Räkna cirklarna ut till P från A och från B.',
+ steps:[['Idé','Två cirklar av samma sort (två dalar eller två toppar) ligger en våglängd isär. En topp och en dal ligger λ/2 isär.'],
+ ['Insättning','P ligger på den 4:e vågdalen räknat från A och på den 3:e vågdalen räknat från B.'],
  ['Formel',EQ(`<i>PA</i> − <i>PB</i> = 4<i>λ</i> − 3<i>λ</i> = <i>λ</i>`)]],
  ans:'λ (P ligger på en förstärkningslinje)'},
 {n:10,t:'staende',p:[2,0,0],title:'Stupröret, första övertonen',
- q:'Ett 0,9 m långt stuprör är öppet i båda ändar. Peter sjunger en ton som ger första övertonen. Rita bukar och noder och beräkna frekvensen.',
- hint:'Öppen ände = buk. Grundtonen har en nod, första övertonen två.',
- steps:[['Idé','Öppet i båda ändar ⇒ buk i båda ändar. Grundton: B–N–B (<span class="m"><i>L</i> = <i>λ</i>/2</span>). Första övertonen: B–N–B–N–B (<span class="m"><i>L</i> = <i>λ</i></span>).'],
+ q:'Peter hittar en 0,9 m lång bit stuprör som är öppet i båda ändarna. Han sjunger olika toner och märker att ljudet plötsligt blir starkare för en viss ton. Han inser att det måste vara rörets första överton. Rita svängningsbukar och noder i röret och beräkna tonens frekvens (ljudfart 340 m/s).',fig:'p10q',
+ giv:[['Givet','<i>L</i> = 0,9 m, öppet i båda ändar, första övertonen, <i>v</i> = 340 m/s'],['Sökt','<i>f</i>']],
+ hint:'Öppen ände = buk. Grundtonen har en nod i mitten, första övertonen har två noder.',
+ steps:[['Idé','Öppet i båda ändar ger buk (B) i båda ändar. Grundton: B–N–B, då är <span class="m"><i>L</i> = <i>λ</i>/2</span>. Första övertonen: B–N–B–N–B, då är <span class="m"><i>L</i> = <i>λ</i></span>.'],
  ['Figur',FIG.p10()],
- ['Formel',EQ(`<i>v</i> = <i>fλ</i> &nbsp;⇒&nbsp; <i>f</i> = ${F('<i>v</i>','<i>λ</i>')}`)],
+ ['Formel',EQ(`<i>λ</i> = <i>L</i> = 0,9 m &nbsp;och&nbsp; <i>f</i> = ${F('<i>v</i>','<i>λ</i>')}`)],
  ['Insättning',EQ(`<i>f</i> = ${F('340','0,9')} ≈ 378 Hz`)]],
  ans:'≈ 0,4 kHz (378 Hz)'},
 {n:11,t:'puls',p:[1,0,0],title:'Flöjtens våglängd',
- q:'Sara spelar tonen a, 440 Hz, på flöjt. Vilken våglängd har tonen?',
+ q:'Sara blåser tonen a med frekvensen 440 Hz på sin flöjt. Vilken våglängd har tonen i luft (ljudfart 340 m/s)?',
+ giv:[['Givet','<i>f</i> = 440 Hz, &nbsp;<i>v</i> = 340 m/s'],['Sökt','<i>λ</i>']],
  steps:[['Formel',EQ(`<i>v</i> = <i>fλ</i> &nbsp;⇒&nbsp; <i>λ</i> = ${F('<i>v</i>','<i>f</i>')}`)],['Insättning',EQ(`<i>λ</i> = ${F('340','440')} ≈ 0,77 m`)]],
  ans:'≈ 0,77 m'},
 {n:12,t:'ljud',p:[2,0,0],title:'Doppler, bilen kommer mot dig',
- q:'En bil i 108 km/h kör mot en stillastående observatör och tutar med 440 Hz. Vilken våglängd och frekvens hör observatören? Ljudfart 340 m/s, vindstilla.',
- hint:'Under en period hinner bilen flytta sig v·T framåt.',
+ q:'En bil med farten 108 km/h kör mot en observatör som står still. Föraren tutar en lång signal med frekvensen 440 Hz. Vilken våglängd och frekvens har tonen som observatören hör? Ljudfarten är 340 m/s och det är vindstilla.',fig:'doppMot',
+ giv:[['Givet','<i>v</i><sub>k</sub> = 108 km/h = 30 m/s (mot), &nbsp;<i>f</i> = 440 Hz, &nbsp;<i>v</i> = 340 m/s'],['Sökt','<i>λ\'</i> och <i>f\'</i> hos observatören']],
+ hint:'Under en period hinner bilen åka v<sub>k</sub>·T framåt, så vågtopparna hamnar tätare framför bilen.',
  steps:[['Insättning','108 km/h = 108/3,6 = 30 m/s.'],
+ ['Idé','Utan rörelse vore <span class="m"><i>λ</i> = <i>v</i>/<i>f</i></span>. Bilen jagar efter sina egna vågor, så framför bilen blir varje våglängd kortare med sträckan bilen åker på en period.'],
  ['Formel',EQ(`<i>λ'</i> = ${F('<i>v</i> − <i>v<sub>k</sub></i>','<i>f</i>')} &nbsp;och&nbsp; <i>f'</i> = ${F('<i>v</i>','<i>λ\'</i>')}`)],
  ['Insättning',EQ(`<i>λ'</i> = ${F('340 − 30','440')} ≈ 0,705 m`)],
  ['Insättning',EQ(`<i>f'</i> = ${F('340','0,705')} ≈ 483 Hz`)]],
- ans:'λ ≈ 0,70 m och f ≈ 480 Hz',trap:'Glöm inte att göra om km/h till m/s.'},
+ ans:'λ ≈ 0,70 m och f ≈ 480 Hz',trap:'Ljudet går fortfarande 340 m/s i luften. Det är våglängden som ändras.'},
 {n:13,t:'ljud',p:[2,0,0],title:'Doppler, bilen kör bort',
- q:'En bil kör bort från dig i 90 km/h och tutar med 440 Hz. Vilken våglängd och frekvens hör du? Ljudfart 340 m/s.',
- steps:[['Insättning','90 km/h = 25 m/s.'],
+ q:'Du står still medan en bil kör bort från dig med farten 90 km/h. Föraren tutar en lång signal med frekvensen 440 Hz. Vilken våglängd och frekvens har tonen du hör? Ljudfart 340 m/s, vindstilla.',fig:'doppBort',
+ giv:[['Givet','<i>v</i><sub>k</sub> = 90 km/h = 25 m/s (bort), &nbsp;<i>f</i> = 440 Hz, &nbsp;<i>v</i> = 340 m/s'],['Sökt','<i>λ\'</i> och <i>f\'</i>']],
+ steps:[['Insättning','90 km/h = 90/3,6 = 25 m/s.'],
+ ['Idé','Bakom bilen dras vågorna ut: varje våglängd blir längre med sträckan bilen åker på en period.'],
  ['Formel',EQ(`<i>λ'</i> = ${F('<i>v</i> + <i>v<sub>k</sub></i>','<i>f</i>')} &nbsp;och&nbsp; <i>f'</i> = ${F('<i>v</i>','<i>λ\'</i>')}`)],
  ['Insättning',EQ(`<i>λ'</i> = ${F('340 + 25','440')} ≈ 0,830 m`)],
  ['Insättning',EQ(`<i>f'</i> = ${F('340','0,830')} ≈ 410 Hz`)]],
  ans:'λ ≈ 0,83 m och f ≈ 410 Hz'},
 {n:14,t:'ljud',p:[1,0,0],title:'Diskmaskinens ljudnivå',
- q:'Ljudintensiteten från en diskmaskin är 20 µW/m². Vilken ljudnivå motsvarar det?',
- steps:[['Formel',EQ(`<i>L</i> = 10·lg${F('<i>I</i>','<i>I</i><sub>0</sub>')}, &nbsp;<i>I</i><sub>0</sub> = 10⁻¹² W/m²`)],
+ q:'Ljudintensiteten från diskmaskinen där man sitter i Pelles kök är 20 µW/m². Vilken ljudnivå (i dB) motsvarar det?',
+ giv:[['Givet','<i>I</i> = 20 µW/m² = 20·10⁻⁶ W/m², &nbsp;<i>I</i><sub>0</sub> = 10⁻¹² W/m²'],['Sökt','ljudnivån <i>L</i>']],
+ steps:[['Formel',EQ(`<i>L</i> = 10·lg${F('<i>I</i>','<i>I</i><sub>0</sub>')}`)],
  ['Insättning',EQ(`<i>L</i> = 10·lg${F('20·10⁻⁶','10⁻¹²')} = 10·lg(2·10⁷) ≈ 73 dB`)]],
- ans:'≈ 73 dB'},
+ ans:'≈ 73 dB',trap:'I₀ = 10⁻¹² W/m² står i formelbladet men inte i uppgiften.'},
 {n:15,t:'ljud',p:[1,0,0],title:'Höja volymen 10 dB',
- q:'Högtalarna ger 50 µW/m² (77 dB). Frida höjer till 87 dB. Hur stor är intensiteten nu?',
- hint:'Hur mycket ändras intensiteten för +10 dB?',
+ q:'Fridas högtalare ger ljudintensiteten 50 µW/m² där hon sitter. Ljudnivån är då 77 dB. Hon höjer volymen så att ljudnivån blir 87 dB. Hur stor är ljudintensiteten nu?',
+ giv:[['Givet','<i>I</i><sub>1</sub> = 50 µW/m², &nbsp;Δ<i>L</i> = 87 − 77 = 10 dB'],['Sökt','<i>I</i><sub>2</sub>']],
+ hint:'Hur många gånger större blir intensiteten när ljudnivån ökar 10 dB?',
  steps:[['Formel',EQ(`<i>I</i><sub>2</sub> = <i>I</i><sub>1</sub>·10<sup>Δ<i>L</i>/10</sup>`)],
  ['Insättning',EQ(`<i>I</i><sub>2</sub> = 50 · 10<sup>10/10</sup> = 50 · 10 = 500 µW/m²`)]],
  ans:'500 µW/m²'},
 {n:16,t:'gitter',p:[1,0,0],title:'Dubbelspalt, nästa minimum',
- q:'Ljus faller mot en dubbelspalt. Första minimum (räknat från α = 0°) ligger vid α = 2,0°. Vid vilken vinkel kommer nästa minimum?',
- hint:'Minimum när vägskillnaden är ett halvtal gånger λ.',
- steps:[['Formel',EQ(`<i>d</i> sin <i>α</i> = (<i>k</i> + ½)<i>λ</i>`)],
- ['Insättning','Första minimum: <span class="m"><i>d</i> sin 2,0° = 0,5<i>λ</i></span>. Nästa: <span class="m"><i>d</i> sin <i>α</i> = 1,5<i>λ</i></span>, alltså tre gånger så stor.'],
- ['Insättning',EQ(`sin <i>α</i> = 3 · sin 2,0° ⇒ <i>α</i> ≈ 6,0°`)]],
- ans:'≈ 6°'},
+ q:'Enfärgat ljus faller in mot en dubbelspalt D. Interferensmönstret syns på en skärm S några meter bort. Det första mörka stället (minimum), räknat från mitten α = 0°, ligger vid vinkeln α = 2,0°. Vid vilken vinkel ligger nästa minimum?',fig:'p16',
+ giv:[['Givet','första minimum vid <i>α</i> = 2,0°'],['Sökt','vinkeln för andra minimum']],
+ hint:'Minimum när vägskillnaden är ett halvtal gånger λ: 0,5λ, 1,5λ …',
+ steps:[['Formel',EQ(`minimum: <i>d</i> sin <i>α</i> = (<i>k</i> + ½)<i>λ</i>`)],
+ ['Insättning','Första minimum: <span class="m"><i>d</i> sin 2,0° = 0,5<i>λ</i></span>. Nästa: <span class="m"><i>d</i> sin <i>α</i> = 1,5<i>λ</i></span>, alltså tre gånger så stor vägskillnad.'],
+ ['Insättning',EQ(`sin <i>α</i> = 3 · sin 2,0° ≈ 0,1047 &nbsp;⇒&nbsp; <i>α</i> ≈ 6,0°`)]],
+ ans:'≈ 6°',trap:'Inte 4°. Minimum ligger på 0,5λ, 1,5λ, 2,5λ, så steget från första till andra är tre gånger.'},
 {n:17,t:'gitter',p:[2,0,0],title:'Gitter, tre strålar',
- q:'Ett gitter belyses med enfärgat ljus och tre strålar syns bakom gittret. Vinkeln mellan normalen och en yttre stråle är 24,1°. Gitterkonstanten är 1,6 µm. Beräkna våglängden.',fig:'p17',
+ q:'Ett gitter belyses med enfärgat ljus. Bakom gittret syns tre ljusstrålar. Vinkeln mellan normalen (den raka strålen) och en av de yttre strålarna är 24,1°. Gitterkonstanten är 1,6 µm. Beräkna ljusets våglängd.',fig:'p17',
+ giv:[['Givet','<i>α</i> = 24,1°, &nbsp;<i>d</i> = 1,6 µm = 1,6·10⁻⁶ m'],['Sökt','<i>λ</i>']],
  hint:'Tre strålar: vilka ordningar är det?',
- steps:[['Idé','Tre strålar = ordning 0 (rakt fram) och ±1.'],
+ steps:[['Idé','Tre strålar = ordning 0 (rakt fram) och ordning ±1 (de två yttre).'],
  ['Formel',EQ(`<i>d</i> sin <i>α</i> = <i>kλ</i> &nbsp;⇒&nbsp; <i>λ</i> = ${F('<i>d</i> sin <i>α</i>','<i>k</i>')}`)],
  ['Insättning',EQ(`<i>λ</i> = ${F('1,6·10⁻⁶ · sin 24,1°','1')} ≈ 6,53·10⁻⁷ m`)]],
- ans:'≈ 650 nm'},
+ ans:'≈ 650 nm (rött ljus)'},
 {n:18,t:'bryt',p:[2,0,0],title:'Vätska till luft',
- q:'En ljusstråle går från en vätska (n = 1,36) till luft. Infallsvinkeln är 45°. Bestäm brytningsvinkeln och skissa strålen i luften.',
+ q:'En ljusstråle går från en vätska upp i luft. Infallsvinkeln (mot den streckade normalen) är 45° och vätskans brytningsindex är 1,36. Bestäm brytningsvinkeln och skissa strålens fortsatta väg i luften.',
+ giv:[['Givet','<i>n</i><sub>1</sub> = 1,36, &nbsp;<i>α</i><sub>1</sub> = 45°, &nbsp;<i>n</i><sub>2</sub> = 1,00 (luft)'],['Sökt','brytningsvinkeln <i>α</i><sub>2</sub>']],
  figHtml:()=>rays({top:'luft',bottom:'vätska',list:[{a:45,side:'down',sx:-1,dir:'in',lab:'45°'}]}),
  steps:[['Formel',EQ(`<i>n</i><sub>1</sub> sin <i>α</i><sub>1</sub> = <i>n</i><sub>2</sub> sin <i>α</i><sub>2</sub>`)],
- ['Insättning',EQ(`1,36 · sin 45° = 1,00 · sin <i>β</i> &nbsp;⇒&nbsp; sin <i>β</i> ≈ 0,962 &nbsp;⇒&nbsp; <i>β</i> ≈ 74°`)],
+ ['Insättning',EQ(`1,36 · sin 45° = 1,00 · sin <i>α</i><sub>2</sub> &nbsp;⇒&nbsp; sin <i>α</i><sub>2</sub> ≈ 0,962 &nbsp;⇒&nbsp; <i>α</i><sub>2</sub> ≈ 74°`)],
  ['Figur',rays({top:'luft',bottom:'vätska',list:[{a:45,side:'down',sx:-1,dir:'in',lab:'45°'},{a:74,side:'up',sx:1,dir:'out',c:'wv',lab:'74°'}]})],
- ['Idé','Luft har lägre n, så strålen bryts från normalen.']],
+ ['Idé','Luft har lägre brytningsindex, så strålen bryts bort från normalen (blir flackare).']],
  ans:'≈ 74°'},
 {n:19,t:'bryt',p:[2,0,0],title:'Glas till luft, α och β',
- q:'En stråle i glas (n = 1,50) träffar gränsytan mot luft med infallsvinkeln 32,0°. En del reflekteras (vinkel α), en del bryts ut i luften (vinkel β). Beräkna α och β.',
- figHtml:()=>rays({top:'glas',bottom:'luft',list:[{a:32,side:'up',sx:-1,dir:'in',lab:'32,0°'},{a:32,side:'up',sx:1,dir:'out',lab:'α'},{a:52.6,side:'down',sx:1,dir:'out',lab:'β'}]}),
- steps:[['Formel','Reflektionslagen: <span class="m"><i>α</i> = 32,0°</span>.'],
+ q:'En ljusstråle i glas (n = 1,50) träffar gränsytan mot luft med infallsvinkeln 32,0°. En del av strålen reflekteras tillbaka in i glaset (vinkel α) och en del går ut i luften (vinkel β). Beräkna α och β.',
+ giv:[['Givet','<i>n</i><sub>glas</sub> = 1,50, &nbsp;infallsvinkel 32,0°'],['Sökt','reflektionsvinkeln <i>α</i> och brytningsvinkeln <i>β</i>']],
+ figHtml:()=>rays({top:'glas',bottom:'luft',shade:'top',list:[{a:32,side:'up',sx:-1,dir:'in',lab:'32,0°'},{a:32,side:'up',sx:1,dir:'out',lab:'α'},{a:52.6,side:'down',sx:1,dir:'out',lab:'β'}]}),
+ steps:[['Formel','Reflektionslagen: infallsvinkel = reflektionsvinkel, så <span class="m"><i>α</i> = 32,0°</span>.'],
  ['Formel',EQ(`<i>n</i><sub>glas</sub> sin 32,0° = <i>n</i><sub>luft</sub> sin <i>β</i>`)],
  ['Insättning',EQ(`sin <i>β</i> = 1,50 · sin 32,0° ≈ 0,795 &nbsp;⇒&nbsp; <i>β</i> ≈ 52,6°`)]],
  ans:'α = 32,0° och β ≈ 52,6°'},
 {n:20,t:'bryt',p:[2,0,0],title:'Högre till lägre n',
- q:'En EM-våg går från ett medium med högre brytningsindex till ett med lägre. Vad händer med frekvensen, våglängden och hastigheten?',
+ q:'En elektromagnetisk våg (t.ex. ljus) går från ett medium med högre brytningsindex till ett med lägre brytningsindex, t.ex. från glas till luft. Ange för frekvensen, våglängden och hastigheten om de ökar, är oförändrade eller minskar.',
  grid:{rows:['frekvensen','våglängden','hastigheten'],cols:['ökar','oförändrad','minskar'],correct:[1,0,0]},
- steps:[['Idé','Frekvensen bestäms av källan och ändras aldrig vid en gränsyta.'],
+ steps:[['Idé','Frekvensen bestäms av källan och ändras aldrig vid en gränsyta: lika många vågtoppar per sekund måste komma ut som går in.'],
  ['Formel',EQ(`<i>n</i> = ${F('<i>c</i>','<i>v</i>')} &nbsp;⇒&nbsp; lägre <i>n</i> ger högre <i>v</i>`)],
- ['Formel',EQ(`<i>λ</i> = ${F('<i>v</i>','<i>f</i>')} &nbsp;⇒&nbsp; högre <i>v</i> och samma <i>f</i> ger längre <i>λ</i>`)]],
+ ['Formel',EQ(`<i>λ</i> = ${F('<i>v</i>','<i>f</i>')} &nbsp;⇒&nbsp; högre <i>v</i> och samma <i>f</i> ger längre <i>λ</i>`)],
+ ['Figur',FIG.p20()]],
  ans:'Frekvensen oförändrad, våglängden ökar, hastigheten ökar.'},
 {n:21,t:'bryt',p:[2,0,0],title:'Två vinkelräta speglar',
- q:'En stråle träffar den ena av två speglar som står vinkelrätt mot varandra, med 60° mot normalen. Rita strålens väg och ange reflektionsvinkeln vid den andra speglen.',fig:'p21',
- steps:[['Formel','Reflektionslagen vid första spegeln: strålen lämnar med 60° mot den lodräta normalen, alltså 30° över golvspegeln.'],
- ['Insättning','Den lodräta spegelns normal är vågrät. Strålen går 30° över vågrätt, så infallsvinkeln där är 30°, och reflektionsvinkeln också 30°.'],
+ q:'En ljusstråle träffar golvspegeln i figuren, där två plana speglar står vinkelrätt mot varandra. Vinkeln mot normalen är 60°. Rita strålens fortsatta väg och ange reflektionsvinkeln vid den andra spegeln.',fig:'p21',
+ giv:[['Givet','infallsvinkel 60° mot golvspegeln, speglarna bildar 90°'],['Sökt','reflektionsvinkeln vid den lodräta spegeln']],
+ steps:[['Formel','Reflektionslagen vid golvspegeln: strålen lämnar med 60° mot den lodräta normalen, alltså 30° över spegelytan.'],
+ ['Insättning','Den lodräta spegelns normal är vågrät. Strålen går 30° över vågrätt, så infallsvinkeln där är 30° och reflektionsvinkeln också 30°.'],
  ['Figur',FIG.p21(true)],
- ['Idé','Två vinkelräta speglar skickar alltid tillbaka strålen parallellt med den infallande (som en reflex på cykeln).']],
+ ['Idé','Två vinkelräta speglar skickar alltid tillbaka strålen parallellt med den infallande, som en reflex på en cykel.']],
  ans:'Reflektionsvinkeln är 30°.'},
 {n:22,t:'puls',p:[1,0,0],title:'Mikrovågsugnens våglängd',
- q:'En mikrovågsugn använder 2,8 GHz. Vilken våglängd har vågorna?',
+ q:'En mikrovågsugn sänder ut mikrovågor med frekvensen 2,8 GHz. Vilken våglängd har vågorna? Mikrovågor är elektromagnetiska vågor och går med ljusets fart.',
+ giv:[['Givet','<i>f</i> = 2,8 GHz = 2,8·10⁹ Hz, &nbsp;<i>c</i> = 3,00·10⁸ m/s'],['Sökt','<i>λ</i>']],
  steps:[['Formel',EQ(`<i>c</i> = <i>fλ</i> &nbsp;⇒&nbsp; <i>λ</i> = ${F('<i>c</i>','<i>f</i>')}`)],['Insättning',EQ(`<i>λ</i> = ${F('3,00·10⁸','2,8·10⁹')} ≈ 0,107 m`)]],
  ans:'≈ 0,11 m'},
 {n:23,t:'staende',p:[1,1,0],title:'Stående våg vid 2f och f/2',
- q:'En sträng ger en stående våg vid frekvensen f (övre figuren). a) Rita mönstret vid 2f. b) Blir det en stående våg vid f/2? Motivera.',fig:'p23',
- steps:[['Idé','Strängen och farten är densamma, så <span class="m"><i>λ</i> = <i>v</i>/<i>f</i></span>: dubbla f ger halva λ.'],
- ['Insättning','a) Vid f ryms 3 bukar. Vid 2f är λ halverad, så det ryms 6 bukar.'],
+ q:'En sträng är fastspänd mellan två stöd. Vid frekvensen f får man den stående vågen i övre figuren (3 bukar). Även vid dubbla frekvensen 2f blir det en stående våg. a) Rita mönstret vid 2f i nedre figuren. b) Frekvensen sänks till f/2. Blir det en stående våg då? Motivera tydligt.',fig:'p23',
+ giv:[['Givet','vid <i>f</i>: 3 bukar, strängen och farten ändras inte'],['Sökt','a) mönstret vid 2<i>f</i> &nbsp; b) stående våg vid <i>f</i>/2?']],
+ steps:[['Idé','Samma sträng ger samma fart, så <span class="m"><i>λ</i> = <i>v</i>/<i>f</i></span>: dubbla frekvensen ger halva våglängden.'],
+ ['Insättning','a) Vid f ryms 3 bukar (3 halva våglängder). Vid 2f är λ halverad, så det ryms 6 bukar.'],
  ['Figur',FIG.p23(true)],
- ['Insättning','b) Vid f/2 fördubblas λ. Då ryms 3/2 = 1,5 bukar. En stående våg kräver ett helt antal halva våglängder mellan fästena.'],
+ ['Insättning','b) Vid f/2 fördubblas λ. Då skulle det rymmas 3/2 = 1,5 bukar. En stående våg på en sträng med fasta ändar kräver ett helt antal halva våglängder, eftersom det måste vara en nod i varje ände.'],
  ['Svar','Nej, ingen stående våg vid f/2.']],
  ans:'a) 6 bukar. b) Nej, 1,5 halva våglängder är inte ett heltal.'},
 {n:24,t:'gitter',p:[2,1,0],title:'Okänd våglängd med gitter',
- q:'Ljus med två våglängder (628 nm och en kortare, okänd) går genom ett gitter. På skärmen 1,36 m bort syns fem fläckar, fyra av dem i första ordningen. Bestäm den okända våglängden och förklara hur du vet vilken fläck som är vilken.',fig:'p24',
- hint:'Vilken våglängd böjs mest?',
- steps:[['Idé','Mittfläcken är ordning 0 för båda. Längre våglängd ger större vinkel (<span class="m"><i>d</i> sin <i>α</i> = <i>λ</i></span>). Yttre paret (83,8 cm isär) = 628 nm, inre paret (66,0 cm) = okänd.'],
+ q:'En ljuskälla sänder ut ljus med två våglängder: 628 nm och en kortare, okänd. Ljuset går genom ett gitter mot en skärm 1,36 m bort. På skärmen syns fem ljusfläckar: mittfläcken och fyra som hör till första ordningen. De två inre fläckarna ligger 66,0 cm isär, de två yttre 83,8 cm isär. Gitterkonstanten är okänd. Bestäm den okända våglängden och förklara hur du vet vilken fläck som är vilken.',fig:'p24',
+ giv:[['Givet','<i>λ</i><sub>1</sub> = 628 nm, &nbsp;<i>L</i> = 1,36 m, &nbsp;avstånd 66,0 cm och 83,8 cm, &nbsp;<i>k</i> = 1'],['Sökt','<i>λ</i><sub>2</sub>']],
+ hint:'Vilken våglängd böjs mest? Och kom ihåg att x mäts från mittfläcken.',
+ steps:[['Idé','Mittfläcken är ordning 0 för båda färgerna. Längre våglängd böjs mer (<span class="m"><i>d</i> sin <i>α</i> = <i>λ</i></span>). Yttre paret (83,8 cm) är alltså 628 nm och inre paret (66,0 cm) är den okända.'],
  ['Formel',EQ(`tan <i>α</i> = ${F('<i>x</i>','<i>L</i>')} &nbsp;och&nbsp; <i>d</i> sin <i>α</i> = <i>λ</i> &nbsp;(k = 1)`)],
- ['Insättning',EQ(`tan <i>α</i><sub>1</sub> = ${F('0,419','1,36')} ⇒ <i>α</i><sub>1</sub> ≈ 17,12°`)],
- ['Insättning',EQ(`tan <i>α</i><sub>2</sub> = ${F('0,330','1,36')} ⇒ <i>α</i><sub>2</sub> ≈ 13,64°`)],
- ['Insättning',EQ(`<i>λ</i><sub>2</sub> = 628 · ${F('sin 13,64°','sin 17,12°')} ≈ 503 nm`)],
- ['Idé','Samma gitter för båda, så d tar ut sig när man delar formlerna med varandra.']],
+ ['Insättning',EQ(`yttre: <i>x</i> = ${F('83,8','2')} = 41,9 cm ⇒ tan <i>α</i><sub>1</sub> = ${F('0,419','1,36')} ⇒ <i>α</i><sub>1</sub> ≈ 17,12°`)],
+ ['Insättning',EQ(`inre: <i>x</i> = ${F('66,0','2')} = 33,0 cm ⇒ tan <i>α</i><sub>2</sub> = ${F('0,330','1,36')} ⇒ <i>α</i><sub>2</sub> ≈ 13,64°`)],
+ ['Idé','Samma gitter (samma d) för båda. Dela formlerna med varandra så försvinner d: <span class="m"><i>λ</i><sub>2</sub>/<i>λ</i><sub>1</sub> = sin <i>α</i><sub>2</sub>/sin <i>α</i><sub>1</sub></span>.'],
+ ['Insättning',EQ(`<i>λ</i><sub>2</sub> = 628 · ${F('sin 13,64°','sin 17,12°')} ≈ 503 nm`)]],
  ans:'≈ 503 nm',trap:'x är avståndet från mittfläcken, alltså halva 66,0 och 83,8 cm.'},
 {n:25,t:'bryt',p:[2,1,0],title:'Stråle genom glasblock',
- q:'En stråle i luft träffar ovansidan av ett glasblock (82 × 45 mm) 22 mm från vänsterkanten, med infallsvinkeln 35°. n = 1,50. Var träffar strålen motsatta sidan?',fig:'p25',
- steps:[['Formel',EQ(`sin 35° = 1,50 · sin <i>r</i> &nbsp;⇒&nbsp; <i>r</i> ≈ 22,5°`)],
- ['Formel',EQ(`<i>x</i> = <i>h</i> · tan <i>r</i>`)],
+ q:'En ljusstråle i luft träffar ovansidan av ett rätblock av glas, 22 mm från vänsterkanten. Blocket är 82 mm långt och 45 mm högt. Infallsvinkeln är 35° och glasets brytningsindex är 1,50. Var träffar strålen motsatta sidan (undersidan)?',fig:'p25',
+ giv:[['Givet','<i>α</i><sub>1</sub> = 35°, &nbsp;<i>n</i> = 1,50, &nbsp;höjd 45 mm, träffpunkt 22 mm från kanten'],['Sökt','var strålen träffar undersidan']],
+ hint:'Räkna brytningsvinkeln och använd sedan tan i den rätvinkliga triangeln inne i glaset.',
+ steps:[['Formel',EQ(`<i>n</i><sub>1</sub> sin <i>α</i><sub>1</sub> = <i>n</i><sub>2</sub> sin <i>α</i><sub>2</sub>`)],
+ ['Insättning',EQ(`1,00 · sin 35° = 1,50 · sin <i>r</i> &nbsp;⇒&nbsp; <i>r</i> ≈ 22,5°`)],
+ ['Formel',EQ(`sidförflyttning i glaset: <i>x</i> = <i>h</i> · tan <i>r</i>`)],
  ['Insättning',EQ(`<i>x</i> = 45 · tan 22,5° ≈ 18,6 mm`)],
- ['Insättning','Träffpunkt: 22 + 18,6 ≈ 41 mm från kanten. 82/2 = 41, alltså mitt på undersidan.'],
+ ['Insättning','Träffpunkt: 22 + 18,6 ≈ 41 mm från vänsterkanten. Blocket är 82 mm, så 41 mm är mitt på undersidan.'],
  ['Figur',FIG.p25(true)]],
  ans:'Mitt på nedre långsidan, ≈ 41 mm från kanten.'},
 {n:26,t:'staende',p:[2,2,0],title:'Sträng vid 0,50 kHz',
- q:'En sträng svänger som i figuren vid 0,50 kHz. a) Bestäm vågornas fart i strängen. b) Frekvensen ökas tills nästa stående våg uppstår. Vilken frekvens?',fig:'str:3:1,50 m',
+ q:'En 1,50 m lång sträng är spänd mellan två fasta stöd. Vid frekvensen 0,50 kHz svänger den som i figuren (3 bukar). a) Bestäm utbredningshastigheten för transversella vågor i strängen. b) Frekvensen ökas tills det på nytt uppstår en stående våg. Hur stor är frekvensen då?',fig:'str:3:1,50 m',
+ giv:[['Givet','<i>L</i> = 1,50 m, 3 bukar, &nbsp;<i>f</i> = 500 Hz'],['Sökt','a) <i>v</i> &nbsp; b) nästa frekvens med stående våg']],
  steps:[['Formel',EQ(`<i>λ</i> = ${F('2<i>L</i>','<i>n</i>')} = ${F('2 · 1,50','3')} = 1,00 m`)],
  ['Formel',EQ(`a) <i>v</i> = <i>fλ</i> = 500 · 1,00 = 500 m/s`)],
- ['Insättning','b) Nästa stående våg har en buk till: n = 4. Farten är oförändrad.'],
+ ['Idé','b) Nästa stående våg har en buk till: n = 4. Strängen är densamma, så farten är oförändrad.'],
  ['Insättning',EQ(`<i>λ</i> = ${F('2 · 1,50','4')} = 0,75 m &nbsp;⇒&nbsp; <i>f</i> = ${F('500','0,75')} ≈ 667 Hz`)]],
- ans:'a) 0,50 km/s &nbsp; b) ≈ 0,67 kHz',trap:'Kortare väg i b: f ökar i proportion till antalet bukar, 500 · 4/3.'},
+ ans:'a) 0,50 km/s &nbsp; b) ≈ 0,67 kHz',trap:'Kortare väg i b: f är proportionell mot antalet bukar, 500 · 4/3.'},
 {n:27,t:'staende',p:[2,2,0],title:'Sträng vid 340 Hz',
- q:'En 70 cm lång sträng svänger med en buk vid 340 Hz. a) Våglängd? b) Vågornas fart? c) Frekvens vid nästa stående våg?',fig:'str:1:70 cm',
+ q:'En 70 cm lång sträng är spänd mellan två fasta stöd. Vid frekvensen 340 Hz svänger den med en enda buk (grundtonen). a) Bestäm den stående vågens våglängd (endast svar). b) Bestäm utbredningshastigheten. c) Frekvensen ökas tills nästa stående våg uppstår. Vilken frekvens?',fig:'str:1:70 cm',
+ giv:[['Givet','<i>L</i> = 0,70 m, 1 buk, &nbsp;<i>f</i> = 340 Hz'],['Sökt','a) <i>λ</i> &nbsp; b) <i>v</i> &nbsp; c) nästa frekvens']],
  steps:[['Formel',EQ(`a) <i>L</i> = ${F('<i>λ</i>','2')} ⇒ <i>λ</i> = 2 · 70 = 140 cm`)],
  ['Formel',EQ(`b) <i>v</i> = <i>fλ</i> = 340 · 1,40 ≈ 476 m/s`)],
- ['Insättning',EQ(`c) två bukar: <i>λ</i> = 0,70 m ⇒ <i>f</i> = ${F('476','0,70')} = 680 Hz`)]],
+ ['Insättning',EQ(`c) två bukar: <i>λ</i> = 0,70 m ⇒ <i>f</i> = ${F('476','0,70')} = 680 Hz`)],
+ ['Idé','Kontroll: nästa ton är 2 · grundtonen, 2 · 340 = 680 Hz.']],
  ans:'a) 140 cm &nbsp; b) ≈ 480 m/s &nbsp; c) 680 Hz'},
 {n:28,t:'interf',p:[1,1,0],title:'Minimum mellan C och D',
- q:'Två källor A och B (i fas) har våglängden 1,0 cm. I C och D är det maximum. Hur många minimipunkter finns på linjen mellan C och D?',fig:'p28',
- hint:'Räkna vägskillnaden i C och i D.',
+ q:'Två punktformiga vågkällor A och B svänger i fas med våglängden 1,0 cm. A och B ligger 6,0 cm isär. En linje går 8,0 cm till höger om dem. På linjen ligger C (mitt för A) och D (3,0 cm under C, mitt för punkten mitt emellan A och B). I både C och D är amplituden maximal. Hur många punkter på linjen mellan C och D har minimal amplitud?',fig:'p28',
+ giv:[['Givet','<i>λ</i> = 1,0 cm, &nbsp;AB = 6,0 cm, &nbsp;AC = 8,0 cm, &nbsp;CD = 3,0 cm'],['Sökt','antal minimipunkter mellan C och D']],
+ hint:'Räkna vägskillnaden i C och i D. Hur många halvtal gånger λ finns emellan?',
  steps:[['Formel','Max: <span class="m">Δ<i>s</i> = <i>kλ</i></span>. Min: <span class="m">Δ<i>s</i> = (<i>k</i> + ½)<i>λ</i></span>.'],
- ['Insättning',EQ(`C: <i>AC</i> = 8,0, &nbsp;<i>BC</i> = ${S('8,0² + 6,0²')} = 10,0 ⇒ Δ<i>s</i> = 2,0 cm = 2<i>λ</i>`)],
- ['Insättning','D ligger mitt emellan A och B i höjdled, så <span class="m"><i>AD</i> = <i>BD</i></span> och Δs = 0.'],
- ['Insättning','Från C till D minskar Δs jämnt från 2λ till 0. Minimum när Δs = 1,5λ och 0,5λ.']],
+ ['Insättning',EQ(`C: <i>AC</i> = 8,0 cm, &nbsp;<i>BC</i> = ${S('8,0² + 6,0²')} = 10,0 cm ⇒ Δ<i>s</i> = 2,0 cm = 2<i>λ</i>`)],
+ ['Insättning','D ligger lika långt från A som från B (mitt emellan i höjdled), så Δs = 0 i D.'],
+ ['Insättning','Från C till D minskar Δs jämnt från 2λ till 0. På vägen passerar den 1,5λ och 0,5λ, alltså två minimum.']],
  ans:'2 punkter'},
 {n:29,t:'bryt',p:[1,1,0],title:'Ljud mot vatten, 22°',
- q:'Ljudvågor i luft träffar vatten med infallsvinkeln 22°. Ljudfart: 340 m/s i luft, 1500 m/s i vatten. a) Reflektionsvinkel? b) Brytningsvinkel?',
- figHtml:()=>rays({top:'luft',bottom:'vatten',list:[{a:22,side:'up',sx:-1,dir:'in',lab:'22°'}]}),
- steps:[['Formel','a) Reflektionslagen: 22°.'],
- ['Formel',EQ(`${F('sin <i>α</i><sub>1</sub>','sin <i>α</i><sub>2</sub>')} = ${F('<i>v</i><sub>1</sub>','<i>v</i><sub>2</sub>')} &nbsp;⇒&nbsp; sin <i>α</i><sub>2</sub> = sin 22° · ${F('1500','340')}`)],
- ['Insättning',EQ(`sin <i>α</i><sub>2</sub> ≈ 1,65 &gt; 1`)],
- ['Svar','Omöjligt: ljudet totalreflekteras, det finns ingen bruten våg. (Gränsvinkeln är 13,1°, se uppg 41.)']],
+ q:'Ljudvågor i luft träffar en vattenyta. Figuren visar vågfronterna och strålen (vinkelrät mot vågfronterna). Infallsvinkeln är 22°. Ljudets fart är 340 m/s i luft och 1500 m/s i vatten. a) Bestäm reflektionsvinkeln. b) Bestäm brytningsvinkeln.',
+ giv:[['Givet','<i>α</i><sub>1</sub> = 22°, &nbsp;<i>v</i><sub>luft</sub> = 340 m/s, &nbsp;<i>v</i><sub>vatten</sub> = 1500 m/s'],['Sökt','a) reflektionsvinkeln &nbsp; b) brytningsvinkeln']],
+ figHtml:()=>rays({top:'luft',bottom:'vatten',wf:true,list:[{a:22,side:'up',sx:-1,dir:'in',lab:'22°'}]}),
+ hint:'För ljud används farterna i Snells lag. Ljud går mycket fortare i vatten.',
+ steps:[['Formel','a) Reflektionslagen: reflektionsvinkeln = infallsvinkeln = 22°.'],
+ ['Formel',EQ(`${F('sin <i>α</i><sub>1</sub>','sin <i>α</i><sub>2</sub>')} = ${F('<i>v</i><sub>1</sub>','<i>v</i><sub>2</sub>')} &nbsp;⇒&nbsp; sin <i>α</i><sub>2</sub> = sin <i>α</i><sub>1</sub> · ${F('<i>v</i><sub>2</sub>','<i>v</i><sub>1</sub>')}`)],
+ ['Insättning',EQ(`sin <i>α</i><sub>2</sub> = sin 22° · ${F('1500','340')} ≈ 1,65 &gt; 1`)],
+ ['Svar','sin kan aldrig vara större än 1. Det finns ingen bruten våg: ljudet totalreflekteras. (Gränsvinkeln är 13,1°, se uppg 41.)']],
  ans:'a) 22° &nbsp; b) Saknas, ljudet totalreflekteras.'},
 {n:30,t:'bryt',p:[1,1,0],title:'Ljud mot vatten, 12°',
- q:'Som uppg 29 men infallsvinkeln är 12°. a) Reflektionsvinkel? b) Brytningsvinkel?',
- figHtml:()=>rays({top:'luft',bottom:'vatten',list:[{a:12,side:'up',sx:-1,dir:'in',lab:'12°'}]}),
+ q:'Samma situation som i uppgift 29, men infallsvinkeln är nu 12°. Ljudets fart är 340 m/s i luft och 1500 m/s i vatten. a) Bestäm reflektionsvinkeln. b) Bestäm brytningsvinkeln.',
+ giv:[['Givet','<i>α</i><sub>1</sub> = 12°, &nbsp;<i>v</i><sub>luft</sub> = 340 m/s, &nbsp;<i>v</i><sub>vatten</sub> = 1500 m/s'],['Sökt','a) reflektionsvinkeln &nbsp; b) brytningsvinkeln']],
+ figHtml:()=>rays({top:'luft',bottom:'vatten',wf:true,list:[{a:12,side:'up',sx:-1,dir:'in',lab:'12°'}]}),
  steps:[['Formel','a) Reflektionslagen: 12°.'],
  ['Formel',EQ(`sin <i>α</i><sub>2</sub> = sin <i>α</i><sub>1</sub> · ${F('<i>v</i><sub>2</sub>','<i>v</i><sub>1</sub>')}`)],
  ['Insättning',EQ(`sin <i>α</i><sub>2</sub> = sin 12° · ${F('1500','340')} ≈ 0,917 &nbsp;⇒&nbsp; <i>α</i><sub>2</sub> ≈ 66,5°`)],
- ['Figur',rays({top:'luft',bottom:'vatten',list:[{a:12,side:'up',sx:-1,dir:'in',lab:'12°'},{a:66.5,side:'down',sx:1,dir:'out',c:'wv',lab:'67°'}]})]],
+ ['Figur',rays({top:'luft',bottom:'vatten',list:[{a:12,side:'up',sx:-1,dir:'in',lab:'12°'},{a:66.5,side:'down',sx:1,dir:'out',c:'wv',lab:'67°'}]})],
+ ['Idé','Ljudet går fortare i vatten, så det bryts kraftigt bort från normalen.']],
  ans:'a) 12° &nbsp; b) ≈ 67°'},
 {n:31,t:'gitter',p:[2,2,0],title:'Gult ljus, även i vatten',
- q:'Gult ljus går genom ett gitter med d = 1538 nm. Avböjningen i andra ordningen är 49,9°. a) Våglängd? b) Hela uppställningen sänks ned i vatten. Ny vinkel i andra ordningen?',fig:'p31',
- steps:[['Formel',EQ(`a) <i>λ</i> = ${F('<i>d</i> sin <i>α</i>','<i>k</i>')} = ${F('1538 · sin 49,9°','2')} ≈ 588 nm`)],
- ['Formel',EQ(`b) <i>λ</i><sub>v</sub> = ${F('<i>λ</i>','<i>n</i>')} = ${F('588','1,33')} ≈ 442 nm`)],
+ q:'Enfärgat gult ljus går genom ett gitter med gitterkonstanten 1538 nm. På en skärm syns ljusa prickar (maxima). Avböjningen i andra ordningens spektrum (den andra pricken från mitten) är 49,9°. a) Bestäm ljusets våglängd. b) Hela försöket upprepas nedsänkt i vatten (n = 1,33). Hur stor blir då avböjningsvinkeln i andra ordningen?',fig:'p31',
+ giv:[['Givet','<i>d</i> = 1538 nm, &nbsp;<i>k</i> = 2, &nbsp;<i>α</i> = 49,9°, &nbsp;<i>n</i><sub>vatten</sub> = 1,33'],['Sökt','a) <i>λ</i> &nbsp; b) ny vinkel i vatten']],
+ steps:[['Formel',EQ(`a) <i>d</i> sin <i>α</i> = <i>kλ</i> &nbsp;⇒&nbsp; <i>λ</i> = ${F('<i>d</i> sin <i>α</i>','<i>k</i>')} = ${F('1538 · sin 49,9°','2')} ≈ 588 nm`)],
+ ['Idé','b) I vatten går ljuset långsammare och våglängden blir kortare, medan frekvensen är densamma.'],
+ ['Formel',EQ(`<i>λ</i><sub>v</sub> = ${F('<i>λ</i>','<i>n</i>')} = ${F('588','1,33')} ≈ 442 nm`)],
  ['Insättning',EQ(`sin <i>α</i> = ${F('2 · 442','1538')} ≈ 0,575 &nbsp;⇒&nbsp; <i>α</i> ≈ 35,1°`)],
- ['Idé','Genväg: <span class="m">sin <i>α</i><sub>v</sub> = sin 49,9°/1,33</span>.']],
+ ['Idé','Genväg: <span class="m">sin <i>α</i><sub>v</sub> = sin 49,9° / 1,33</span>.']],
  ans:'a) ≈ 588 nm &nbsp; b) ≈ 35,1°'},
 {n:32,t:'bryt',p:[1,1,0],title:'Laserstrålar genom glasplatta',
- q:'Två laserstrålar riktas mot en 50,0 mm tjock glasplatta (n = 1,50) enligt figuren. Hur långt bakom plattan möts strålarna?',fig:'p32',
- steps:[['Idé','Övre strålen träffar vinkelrätt och går rakt igenom.'],
- ['Formel',EQ(`sin 45° = 1,50 · sin <i>r</i> &nbsp;⇒&nbsp; <i>r</i> ≈ 28,1°`)],
- ['Insättning',EQ(`höjning i glaset: 50,0 · tan 28,1° ≈ 26,7 mm`)],
- ['Insättning','Ut ur plattan går strålen åter i 45°. Kvar att stiga: 50,0 − 26,7 = 23,3 mm. Vid 45° är vågrät sträcka = lodrät sträcka.'],
+ q:'Två laserstrålar riktas mot en 50,0 mm tjock glasplatta (n = 1,50) enligt figuren. Den övre träffar vinkelrätt. Den nedre träffar 50,0 mm längre ner med infallsvinkeln 45,0°. Hur långt bakom plattan möts strålarna?',fig:'p32',
+ giv:[['Givet','tjocklek 50,0 mm, avstånd mellan träffpunkterna 50,0 mm, infallsvinkel 45,0°, <i>n</i> = 1,50'],['Sökt','avståndet bakom plattan där strålarna möts']],
+ hint:'Följ den nedre strålen: hur mycket stiger den inne i glaset, och hur mycket efter?',
+ steps:[['Idé','Övre strålen träffar vinkelrätt och går rakt igenom utan att brytas.'],
+ ['Formel',EQ(`1,00 · sin 45° = 1,50 · sin <i>r</i> &nbsp;⇒&nbsp; <i>r</i> ≈ 28,1°`)],
+ ['Insättning',EQ(`stigning i glaset: 50,0 · tan 28,1° ≈ 26,7 mm`)],
+ ['Insättning','Efter plattan går strålen åter i 45° (plattan är planparallell). Kvar att stiga: 50,0 − 26,7 = 23,3 mm. Vid 45° är vågrät sträcka lika med lodrät sträcka.'],
  ['Figur',FIG.p32(true)]],
  ans:'≈ 23,3 mm bakom plattan'},
 {n:33,t:'svang',p:[1,2,0],title:'Fjäderkonstant och maxfart',
- q:'En 20,0 cm fjäder förlängs 8,0 cm av 0,50 kg. Vikten dras 10,0 cm nedåt och släpps. a) Fjäderkonstant? b) Största fart?',
+ q:'En 20,0 cm lång spiralfjäder förlängs 8,0 cm när en vikt med massan 0,50 kg hängs i den. Man drar sedan vikten 10,0 cm rakt nedåt från jämviktsläget och släpper. Vikten utför då en harmonisk svängning. a) Beräkna fjäderkonstanten. b) Beräkna viktens största hastighet.',fig:'springPull',
+ giv:[['Givet','Δ<i>l</i> = 0,080 m, &nbsp;<i>m</i> = 0,50 kg, &nbsp;utdragen 0,100 m'],['Sökt','a) <i>k</i> &nbsp; b) <i>v</i><sub>max</sub>']],
  steps:[['Formel',EQ(`a) <i>k</i> = ${F('<i>mg</i>','Δ<i>l</i>')} = ${F('0,50 · 9,82','0,080')} ≈ 61 N/m`)],
- ['Idé','b) Vikten släpps 10,0 cm från jämviktsläget, så <span class="m"><i>A</i> = 0,100 m</span>.'],
+ ['Idé','b) Vikten släpps 10,0 cm från jämviktsläget, så amplituden är <span class="m"><i>A</i> = 0,100 m</span>.'],
  ['Formel',EQ(`<i>ω</i> = ${S(F('<i>k</i>','<i>m</i>'))} &nbsp;och&nbsp; <i>v</i><sub>max</sub> = <i>Aω</i>`)],
  ['Insättning',EQ(`<i>ω</i> = ${S(F('61,4','0,50'))} ≈ 11,1 rad/s ⇒ <i>v</i><sub>max</sub> = 0,100 · 11,1 ≈ 1,1 m/s`)]],
  ans:'a) ≈ 61 N/m &nbsp; b) ≈ 1,1 m/s',trap:'Amplituden är 10 cm, inte 8 cm.'},
 {n:34,t:'staende',p:[1,2,0],title:'Gummibandet sträcks',
- q:'Ett 90 cm långt gummiband har en stående våg med λ = 45 cm och v = 17 m/s. Bandet sträcks (samma frekvens) tills mönstret kommer tillbaka med en buk och en nod färre. Längden är nu 144 cm. Vilken är vågens fart nu?',
- steps:[['Insättning','Fall 1: 90 cm = 2λ = 4 halva våglängder ⇒ 4 bukar, 5 noder.'],
+ q:'Ett gummiband spänns mellan en vibrator och ett stativ, 90 cm långt. Vid en viss frekvens bildas en stående våg med våglängden 45 cm, och vågfarten är 17 m/s. Sedan sträcks bandet längre, med samma frekvens. Mönstret försvinner och kommer tillbaka när bandet är 144 cm, nu med en buk och en nod färre än innan. Vilken är vågens utbredningshastighet nu?',fig:'p34',
+ giv:[['Givet','före: <i>L</i> = 90 cm, <i>λ</i> = 45 cm, <i>v</i> = 17 m/s. Efter: <i>L</i> = 144 cm, en buk färre, samma <i>f</i>'],['Sökt','nya farten <i>v</i>']],
+ hint:'Räkna antalet bukar före. Frekvensen ändras inte.',
+ steps:[['Insättning','Före: 90 cm = 2 · 45 cm = 2λ = 4 halva våglängder ⇒ 4 bukar och 5 noder.'],
  ['Formel',EQ(`<i>f</i> = ${F('<i>v</i>','<i>λ</i>')} = ${F('17','0,45')} ≈ 37,8 Hz &nbsp;(oförändrad)`)],
- ['Insättning',EQ(`Fall 2: 3 bukar ⇒ 144 = 3 · ${F('<i>λ</i>','2')} ⇒ <i>λ</i> = 96 cm`)],
- ['Formel',EQ(`<i>v</i> = <i>fλ</i> = 37,8 · 0,96 ≈ 36 m/s`)]],
+ ['Insättning',EQ(`Efter: 3 bukar ⇒ 144 = 3 · ${F('<i>λ</i>','2')} ⇒ <i>λ</i> = 96 cm`)],
+ ['Formel',EQ(`<i>v</i> = <i>fλ</i> = 37,8 · 0,96 ≈ 36 m/s`)],
+ ['Idé','Ett hårdare spänt band ger högre vågfart. Därför blir våglängden längre fast frekvensen är samma.']],
  ans:'≈ 36 m/s'},
 {n:35,t:'interf',p:[1,2,0],title:'Slangarna A och B',
- q:'Ljud (0,76 kHz, 342 m/s) går från en högtalare genom två slangar till örat. A är 1,65 m. När B är 2,55 m hörs ett maximum. Ange två längder på B som ger minimum.',fig:'p35',
+ q:'Ljud från högtalaren H går genom två gummislangar A och B fram till örat Ö. Längden på slang B kan ändras. Frekvensen är 0,76 kHz och ljudfarten 342 m/s. Slang A är 1,65 m och hela tiden sträckt. När B är 2,55 m hörs ett ljudmaximum vid Ö. Ange två möjliga längder på B som skulle ge ljudminimum vid Ö.',fig:'p35',
+ giv:[['Givet','<i>f</i> = 760 Hz, &nbsp;<i>v</i> = 342 m/s, &nbsp;A = 1,65 m, max när B = 2,55 m'],['Sökt','två längder på B som ger minimum']],
+ hint:'Ljudet i de två slangarna möts i örat. Vägskillnaden är B − A.',
  steps:[['Formel',EQ(`<i>λ</i> = ${F('<i>v</i>','<i>f</i>')} = ${F('342','760')} = 0,450 m`)],
- ['Kontroll','Max vid 2,55 m: Δs = 2,55 − 1,65 = 0,90 m = 2λ. Stämmer.'],
+ ['Kontroll','Max vid 2,55 m: Δs = 2,55 − 1,65 = 0,90 m = 2λ. Ett helt antal λ ger max, så det stämmer.'],
  ['Formel',EQ(`Min: <i>B</i> − <i>A</i> = (<i>k</i> + ½)<i>λ</i>`)],
  ['Insättning',EQ(`0,5<i>λ</i>: <i>B</i> = 1,65 + 0,225 ≈ 1,9 m &nbsp;&nbsp; 1,5<i>λ</i>: <i>B</i> = 1,65 + 0,675 ≈ 2,3 m`)],
  ['Idé','Även 2,5λ fungerar: B ≈ 2,8 m.']],
  ans:'T.ex. 1,9 m och 2,3 m (även 2,8 m)'},
 {n:36,t:'gitter',p:[1,2,0],title:'Antal ljusprickar',
- q:'Grön laser (532 nm) lyser på ett gitter med 500 linjer/mm. Hur många ljusprickar kan som mest synas på skärmen?',
- steps:[['Formel',EQ(`<i>d</i> = ${F('1','500')} mm = 2,0·10⁻⁶ m`)],
+ q:'Ljus från en grön laser med våglängden 532 nm belyser ett gitter märkt 500 linjer/mm. Hur många ljusprickar kan som mest synas på en (stor) skärm bakom gittret?',fig:'p36',
+ giv:[['Givet','<i>λ</i> = 532 nm, &nbsp;500 linjer/mm'],['Sökt','största antalet prickar']],
+ hint:'Avböjningsvinkeln kan som mest vara 90°, alltså sin α ≤ 1.',
+ steps:[['Formel',EQ(`<i>d</i> = ${F('1','500')} mm = 0,002 mm = 2,0·10⁻⁶ m`)],
  ['Formel',EQ(`sin <i>α</i> ≤ 1 &nbsp;⇒&nbsp; <i>k</i> ≤ ${F('<i>d</i>','<i>λ</i>')} = ${F('2000','532')} ≈ 3,76 &nbsp;⇒&nbsp; <i>k</i><sub>max</sub> = 3`)],
- ['Insättning','Ordningar 0, ±1, ±2, ±3 ger 2 · 3 + 1 = 7.']],
- ans:'7 prickar'},
+ ['Insättning','Ordningarna 0, ±1, ±2, ±3 syns. Det blir 2 · 3 + 1 = 7 prickar.']],
+ ans:'7 prickar',trap:'Avrunda k nedåt, och glöm inte mittpricken.'},
 {n:37,t:'bryt',p:[1,2,0],title:'45°-prisma',
- q:'Ett glasprisma (n = 1,50) har vinklarna 45°, 45° och 90°. En vågrät stråle träffar ena kortsidan som i figuren. Beräkna vinkeln mellan infallande och utgående stråle.',fig:'p37',
- hint:'Kolla om det blir totalreflektion vid andra ytan.',
- steps:[['Formel',EQ(`yta 1: sin 45° = 1,50 · sin <i>r</i> &nbsp;⇒&nbsp; <i>r</i> ≈ 28,1°`)],
- ['Insättning','Kortsidorna står vinkelrätt mot varandra, så infallsvinkeln vid yta 2 blir 90° − 28,1° = 61,9°.'],
+ q:'Ett glasprisma (n = 1,50) har vinklarna 45°, 45° och 90° (rät vinkel i toppen). En vågrät ljusstråle träffar den vänstra sidan, med infallsvinkeln 45° mot normalen. När strålen lämnar prismat har den fått en annan riktning. Beräkna vinkeln mellan den infallande och den utgående strålen.',fig:'p37',
+ giv:[['Givet','<i>n</i> = 1,50, &nbsp;infallsvinkel 45°, prismats vinklar 45°, 45°, 90°'],['Sökt','vinkeln mellan in- och utgående stråle']],
+ hint:'Följ strålen yta för yta. Kolla om det blir totalreflektion vid andra ytan (gränsvinkeln för glas är 41,8°).',
+ steps:[['Formel',EQ(`yta 1: 1,00 · sin 45° = 1,50 · sin <i>r</i> &nbsp;⇒&nbsp; <i>r</i> ≈ 28,1°`)],
+ ['Insättning','De två kortsidorna står vinkelrätt mot varandra, så deras normaler gör det också. Infallsvinkeln vid högra sidan blir 90° − 28,1° = 61,9°.'],
  ['Formel',EQ(`sin <i>α<sub>g</sub></i> = ${F('1','1,50')} ⇒ <i>α<sub>g</sub></i> ≈ 41,8° &nbsp;&lt; 61,9° ⇒ totalreflektion`)],
- ['Insättning','Strålen studsar ned mot långsidan och träffar den med 16,9° mot normalen (räkna vinklarna i triangeln).'],
- ['Insättning',EQ(`sin <i>β</i> = 1,50 · sin 16,9° ≈ 0,435 &nbsp;⇒&nbsp; <i>β</i> ≈ 25,8°`)],
- ['Insättning','Utgående stråle lutar 90° − 25,8° = 64,2° mot vågrätt, och den infallande var vågrät.'],
+ ['Insättning','Inne i glaset lutar strålen 16,9° nedåt efter yta 1 (45° − 28,1°). Efter totalreflexen vid den 45°-lutande högra sidan lutar den 73,1° nedåt mot vågrätt. Mot bottenytans lodräta normal blir infallsvinkeln 90° − 73,1° = 16,9°.'],
+ ['Insättning',EQ(`botten: 1,50 · sin 16,9° = sin <i>β</i> ≈ 0,436 &nbsp;⇒&nbsp; <i>β</i> ≈ 25,8°`)],
+ ['Insättning','Den utgående strålen lutar 90° − 25,8° = 64,2° mot vågrätt. Den infallande var vågrät, så vinkeln mellan dem är 64,2°.'],
  ['Figur',FIG.p37(true)]],
  ans:'≈ 64° (116° godtas också)'},
 {n:38,t:'interf',p:[2,4,1],title:'Lena och högtalarna',
- q:'Två högtalare A och B svänger i fas. <b>Figur 1:</b> med bara B hör Lena en ton, med båda blir den svagare. Varför? Varför växlar tonen mellan stark och svag när frekvensen ändras? <b>Figur 2:</b> Lena går från A längs linjen genom P. Förklara varför tonen växlar. Välj frekvens och avstånd och bestäm antalet svaga lägen. Hitta en ny frekvens som ger två svaga lägen till.',fig:'p38',
- hint:'I figur 1 är vägskillnaden alltid AB. I figur 2 ändras den när Lena går.',
- steps:[['Idé','Figur 1: Lena står på linjen genom A och B, så vägskillnaden är alltid avståndet AB. Svagare ton = destruktiv interferens: <span class="m"><i>AB</i> = (<i>k</i> + ½)<i>λ</i></span>.'],
- ['Idé','Ändras frekvensen ändras λ = v/f. Då växlar AB mellan att vara ett helt antal λ (stark) och ett halvtal (svag).'],
- ['Formel',EQ(`Figur 2: Δ<i>s</i> = ${S('<i>y</i>² + <i>d</i>²')} − <i>y</i>`)],
- ['Insättning','Vid A (y = 0) är Δs = d. Långt bort går Δs mot 0. Δs passerar alla värden däremellan, så tonen växlar svag/stark.'],
- ['Insättning',EQ(`Välj <i>f</i> = 440 Hz, <i>d</i> = 5,0 m: <i>λ</i> = ${F('340','440')} ≈ 0,773 m, &nbsp;${F('<i>d</i>','<i>λ</i>')} ≈ 6,47`)],
- ['Insättning','Svagt när Δs = 0,5λ, 1,5λ … 5,5λ (6,5λ = 5,02 m &gt; d). Det ger 6 lägen.'],
- ['Insättning',EQ(`8 lägen kräver 7,5<i>λ</i> &lt; 5,0 m ⇒ <i>λ</i> &lt; 0,667 m ⇒ <i>f</i> &gt; 510 Hz`)],
- ['Svar','T.ex. 520 Hz: λ ≈ 0,654 m, d/λ ≈ 7,65, alltså 0,5λ … 7,5λ = 8 lägen.']],
+ q:'Två högtalare A och B är kopplade till samma tongenerator och svänger i fas med samma frekvens. Avståndet mellan dem är d. <br><b>Figur 1:</b> Lena står på linjen genom A och B. Med bara B inkopplad hör hon en ton. När även A kopplas in blir tonen svagare. • Varför? • Om frekvensen ändras hör hon omväxlande starka och svaga toner. Förklara varför.<br><b>Figur 2:</b> Högtalarna vrids. Lena går från A längs linjen genom P (vinkelrätt mot AB) och hör omväxlande svaga och starka toner. • Förklara varför. • Välj frekvens och avstånd d och bestäm antalet svaga lägen på promenaden. • Bestäm en ny frekvens så att antalet svaga lägen ökar med två. Ljudfart 340 m/s.',fig:'p38',
+ giv:[['Givet','högtalarna i fas, avstånd <i>d</i>, ljudfart 340 m/s'],['Sökt','förklaringar, antal svaga lägen, ny frekvens']],
+ hint:'I figur 1 är vägskillnaden alltid AB = d. I figur 2 ändras vägskillnaden när Lena går.',
+ steps:[['Idé','Figur 1: Lena står på linjen genom A och B, så ljudet från A har alltid gått sträckan d kortare än ljudet från B. Svagare ton betyder destruktiv interferens: <span class="m"><i>d</i> = (<i>k</i> + ½)<i>λ</i></span>.'],
+ ['Idé','Ändras frekvensen ändras λ = v/f. Då växlar d mellan att vara ett helt antal λ (stark ton) och ett halvtal λ (svag ton).'],
+ ['Formel',EQ(`Figur 2: Lena på avståndet <i>y</i> från A: &nbsp;Δ<i>s</i> = <i>BL</i> − <i>AL</i> = ${S('<i>y</i>² + <i>d</i>²')} − <i>y</i>`)],
+ ['Insättning','Vid A (y = 0) är Δs = d. Långt bort går Δs mot 0. Δs passerar alltså alla värden däremellan, och varje gång den blir ett halvtal λ blir tonen svag.'],
+ ['Insättning',EQ(`Välj <i>f</i> = 440 Hz, <i>d</i> = 5,0 m: &nbsp;<i>λ</i> = ${F('340','440')} ≈ 0,773 m, &nbsp;${F('<i>d</i>','<i>λ</i>')} ≈ 6,47`)],
+ ['Insättning','Svagt när Δs = 0,5λ, 1,5λ, 2,5λ, 3,5λ, 4,5λ, 5,5λ. (6,5λ = 5,02 m är större än d och nås inte.) Det ger 6 svaga lägen.'],
+ ['Insättning',EQ(`8 lägen kräver 7,5<i>λ</i> &lt; 5,0 m ⇒ <i>λ</i> &lt; 0,667 m ⇒ <i>f</i> &gt; ${F('340','0,667')} = 510 Hz`)],
+ ['Svar','T.ex. 520 Hz: λ ≈ 0,654 m, d/λ ≈ 7,65, alltså 0,5λ … 7,5λ, 8 svaga lägen. (Och högst 7,5λ < d < 8,5λ, så f under ≈ 578 Hz.)']],
  ans:'Destruktiv interferens. T.ex. 6 svaga lägen (440 Hz, 5 m) och 520 Hz ger 8.',trap:'Läraren bedömer redovisningen: skriv ut alla antaganden och samband.'},
 {n:39,t:'svang',p:[0,3,0],title:'Period från a–x-graf',
- q:'Grafen visar hur accelerationen beror av läget för en harmonisk svängning. Bestäm svängningstiden.',fig:'p39',
+ q:'För en partikel som svänger harmoniskt beror accelerationen a på läget x enligt grafen. Bestäm svängningstiden.',fig:'p39',
+ giv:[['Givet','graf över a mot x (x i cm, a i m/s²)'],['Sökt','perioden <i>T</i>']],
  hint:'Lutningen i a–x-grafen är −ω².',
  steps:[['Formel',EQ(`<i>a</i> = −<i>ω</i>²<i>x</i> &nbsp;⇒&nbsp; <i>ω</i>² = ${F('|<i>a</i>|','|<i>x</i>|')}`)],
- ['Insättning','Avläs ändpunkten: x = −1,5 cm ger a = 6 m/s².'],
+ ['Insättning','Läs av en tydlig punkt på linjen: x = −1,5 cm = −0,015 m ger a = 6 m/s².'],
  ['Insättning',EQ(`<i>ω</i>² = ${F('6','0,015')} = 400 ⇒ <i>ω</i> = 20 rad/s`)],
  ['Formel',EQ(`<i>T</i> = ${F('2π','<i>ω</i>')} = ${F('2π','20')} ≈ 0,31 s`)]],
  ans:'≈ 0,31 s',trap:'cm → m innan du delar.'},
 {n:40,t:'svang',p:[0,2,0],title:'Fart från y–t-graf',
- q:'Grafen visar elongationen över tid. Med vilken fart passerar kroppen jämviktsläget?',fig:'p40',
- steps:[['Insättning','Avläs: A ≈ 0,38 m. Nollgenomgångar vid 0,3 s och 0,9 s, alltså halv period 0,6 s: T = 1,2 s.'],
+ q:'En kropp utför en harmonisk svängning. Grafen visar elongationen (läget) över tiden. Med vilken fart passerar kroppen jämviktsläget?',fig:'p40',
+ giv:[['Givet','y–t-graf'],['Sökt','farten i jämviktsläget (<i>v</i><sub>max</sub>)']],
+ hint:'Läs av amplituden och perioden ur grafen.',
+ steps:[['Insättning','Avläs: amplituden A ≈ 0,38 m. Grafen korsar nollan vid 0,3 s och 0,9 s, vilket är en halv period. Alltså T = 1,2 s.'],
  ['Formel',EQ(`<i>v</i><sub>max</sub> = <i>Aω</i> = <i>A</i>·${F('2π','<i>T</i>')}`)],
  ['Insättning',EQ(`<i>v</i><sub>max</sub> = 0,38 · ${F('2π','1,2')} ≈ 2,0 m/s`)]],
- ans:'≈ 2,0 m/s (1,8–2,2 godkänt)'},
+ ans:'≈ 2,0 m/s (1,8–2,2 godkänt beroende på avläsning)'},
 {n:41,t:'bryt',p:[0,2,0],title:'Gränsvinkel för ljud',
- q:'Ljud träffar en vattenyta med infallsvinkeln i. Hur stor kan i vara innan ljudet totalreflekteras? 340 m/s i luft, 1500 m/s i vatten.',
- figHtml:()=>rays({top:'luft',bottom:'vatten',list:[{a:40,side:'up',sx:-1,dir:'in',lab:'i'}]}),
- steps:[['Idé','Ljud går fortare i vatten, så det kan totalreflekteras på vägen in. Vid gränsvinkeln är brytningsvinkeln 90°.'],
+ q:'Ljudvågor i luft träffar en vattenyta med infallsvinkeln i. Hur stor kan infallsvinkeln vara innan ljudet totalreflekteras vid ytan? Ljudets fart är 340 m/s i luft och 1500 m/s i vatten.',
+ giv:[['Givet','<i>v</i><sub>luft</sub> = 340 m/s, &nbsp;<i>v</i><sub>vatten</sub> = 1500 m/s'],['Sökt','gränsvinkeln <i>i<sub>g</sub></i>']],
+ figHtml:()=>rays({top:'luft',bottom:'vatten',wf:true,list:[{a:40,side:'up',sx:-1,dir:'in',lab:'i'}]}),
+ steps:[['Idé','Ljud går fortare i vatten, så det bryts bort från normalen och kan totalreflekteras på väg in. Vid gränsvinkeln är brytningsvinkeln exakt 90°.'],
  ['Formel',EQ(`${F('sin <i>i<sub>g</sub></i>','sin 90°')} = ${F('<i>v</i><sub>luft</sub>','<i>v</i><sub>vatten</sub>')}`)],
  ['Insättning',EQ(`sin <i>i<sub>g</sub></i> = ${F('340','1500')} ≈ 0,227 ⇒ <i>i<sub>g</sub></i> ≈ 13,1°`)]],
  ans:'≈ 13,1°'},
 {n:42,t:'staende',p:[0,2,0],title:'Mätglasets överton',
- q:'Man blåser i ett cylindriskt mätglas och får grundtonen 0,57 kHz. Blåser man hårdare kommer första övertonen. Vilken frekvens har den?',
- hint:'Är mätglaset öppet eller slutet?',
- steps:[['Idé','Mätglaset är slutet i botten: nod vid botten, buk vid öppningen. Bara udda multipler finns.'],
- ['Formel',EQ(`<i>L</i> = ${F('<i>λ</i>','4')}, ${F('3<i>λ</i>','4')}, ${F('5<i>λ</i>','4')} … ⇒ <i>f</i><sub>1</sub>, 3<i>f</i><sub>1</sub>, 5<i>f</i><sub>1</sub> …`)],
+ q:'Man blåser över öppningen på ett cylindriskt mätglas så att luftpelaren i det ger sin grundton, 0,57 kHz. Genom att blåsa lite hårdare får man första övertonen. Beräkna frekvensen hos denna överton.',fig:'p42',
+ giv:[['Givet','<i>f</i><sub>1</sub> = 570 Hz, mätglaset är slutet i botten'],['Sökt','första övertonen']],
+ hint:'Är mätglaset öppet eller slutet i botten?',
+ steps:[['Idé','Mätglaset är slutet i botten: nod vid botten, buk vid öppningen. Då finns bara udda multipler av grundtonen.'],
+ ['Formel',EQ(`<i>L</i> = ${F('<i>λ</i>','4')}, ${F('3<i>λ</i>','4')}, ${F('5<i>λ</i>','4')} … &nbsp;⇒&nbsp; <i>f</i><sub>1</sub>, 3<i>f</i><sub>1</sub>, 5<i>f</i><sub>1</sub> …`)],
+ ['Figur',FIG.p42(true)],
  ['Insättning',EQ(`första övertonen = 3 · 0,57 ≈ 1,7 kHz`)]],
  ans:'≈ 1,7 kHz',trap:'Inte 2 · 0,57. Det gäller bara öppna rör och strängar.'},
 {n:43,t:'staende',p:[0,3,0],title:'Resonansrör, ljudets fart',
- q:'En högtalare (620 Hz) hålls över ett vattenfyllt rör. Vattnet sänks. Resonans vid 409 mm och nästa vid 682 mm under kanten. Vilken ljudfart ger det?',
- steps:[['Idé','Mellan två resonanslägen i rad har luftpelaren blivit en halv våglängd längre (en buk till).'],
+ q:'Ett lodrätt rör är fyllt med vatten. Över öppningen hålls en liten högtalare som sänder ut 620 Hz. När vattnet sänks uppstår resonans i luftpelaren ovanför vattnet vid vissa lägen: först när vattenytan står 409 mm under rörets kant, och nästa gång vid 682 mm. Vilket värde på ljudhastigheten i luft ger mätningarna?',fig:'p43',
+ giv:[['Givet','<i>f</i> = 620 Hz, resonans vid 409 mm och 682 mm'],['Sökt','ljudfarten <i>v</i>']],
+ hint:'Hur mycket längre måste luftpelaren bli för att nästa resonans ska komma?',
+ steps:[['Idé','Luftpelaren är sluten vid vattenytan (nod) och öppen upptill (buk). Mellan två resonanslägen i rad har den fått en buk och en nod till, alltså blivit en halv våglängd längre.'],
  ['Formel',EQ(`Δ<i>h</i> = ${F('<i>λ</i>','2')} ⇒ <i>λ</i> = 2 · (682 − 409) = 546 mm`)],
  ['Formel',EQ(`<i>v</i> = <i>fλ</i> = 620 · 0,546 ≈ 339 m/s`)],
- ['Idé','Använd skillnaden, inte 409 mm = λ/4. Bukens läge sticker ut lite ovanför rörkanten.']],
+ ['Idé','Använd skillnaden, inte 409 mm = λ/4. Bukens läge hamnar lite ovanför rörkanten (ändkorrektion), så första mätningen är inte exakt λ/4.']],
  ans:'≈ 339 m/s'},
 {n:44,t:'puls',p:[0,2,0],title:'TV-kanaler',
- q:'Analoga TV-kanaler sände på våglängder mellan 1 dm och 1 m. Varje kanal tar 7,0 MHz. Hur många kanaler får plats som mest?',
+ q:'Analoga TV-kanaler sände på våglängder mellan 1 dm och 1 m. Varje sändare fick ett frekvensutrymme på 7,0 MHz, vilket kallas en kanal. Hur många kanaler skulle som mest få plats mellan de angivna våglängderna om de packades tätt intill varandra?',
+ giv:[['Givet','<i>λ</i> från 0,1 m till 1 m, &nbsp;7,0 MHz per kanal'],['Sökt','antal kanaler']],
+ hint:'Räkna om båda våglängderna till frekvenser.',
  steps:[['Formel',EQ(`<i>f</i> = ${F('<i>c</i>','<i>λ</i>')}`)],
  ['Insättning',EQ(`<i>λ</i> = 1 m ⇒ 300 MHz, &nbsp;&nbsp;<i>λ</i> = 0,1 m ⇒ 3000 MHz`)],
  ['Insättning',EQ(`${F('3000 − 300','7,0')} ≈ 385,7`)],
- ['Svar','Bara hela kanaler räknas: 385.']],
+ ['Svar','Bara hela kanaler räknas, så avrunda nedåt: 385.']],
  ans:'385 kanaler'},
 {n:45,t:'bryt',p:[0,2,2],title:'Prisma med etanol',
- q:'Ett glasprisma har etanol (n = 1,36) på ovansidan och luft i övrigt. En stråle går in vinkelrätt och träffar ovansidan i P. Finns det ett brytningsindex för glaset så att inget ljus går in i etanolen vid P och strålen lämnar prismat parallellt med ovansidan?',fig:'p45',
- steps:[['Idé','Strålen går in vinkelrätt, så den bryts inte. Den är vinkelrät mot vänstersidan, som lutar 63,2° mot ovansidan. Infallsvinkeln vid P blir då 63,2°.'],
+ q:'Ett tresidigt glasprisma har etanol (n = 1,36) på ovansidan och luft runt om i övrigt. En ljusstråle går in vinkelrätt mot vänstra sidan och träffar gränsytan mot etanolen i punkten P. Prismats vinkel mellan vänstersidan och ovansidan är 63,2°. Undersök om det finns ett brytningsindex för glaset som gör att <b>inget ljus går in i etanolen</b> vid P <b>och</b> att strålen lämnar prismat parallellt med ovansidan. Ange i så fall värdet.',fig:'p45',
+ giv:[['Givet','<i>n</i><sub>etanol</sub> = 1,36, vinkeln 63,2°, rät vinkel nere till vänster'],['Sökt','ett <i>n</i><sub>glas</sub> som uppfyller båda kraven, eller visa att det inte finns']],
+ hint:'Skriv villkoren som två krav på n och se om de går ihop.',
+ steps:[['Idé','Strålen går in vinkelrätt, så den bryts inte. Den är vinkelrät mot vänstersidan, som lutar 63,2° mot ovansidan. Då blir infallsvinkeln vid P 63,2°.'],
  ['Formel',EQ(`Krav 1, totalreflektion vid P: <i>n</i> sin 63,2° ≥ 1,36 ⇒ <i>n</i> ≥ 1,524`)],
- ['Insättning','Högersidan lutar 180° − 90° − 63,2° = 26,8° mot ovansidan. Efter reflexen går strålen 26,8° under vågrätt, så infallsvinkeln mot högersidan blir 36,4°. Ut parallellt med ovansidan betyder brytningsvinkeln 63,2°.'],
- ['Formel',EQ(`Krav 2: <i>n</i> sin 36,4° = sin 63,2° ⇒ <i>n</i> ≈ 1,504`)],
- ['Svar','1,504 &lt; 1,524. Båda kraven kan inte uppfyllas samtidigt.']],
+ ['Insättning','Högersidan lutar 180° − 90° − 63,2° = 26,8° mot ovansidan. Efter reflexen vid P går strålen 26,8° under vågrätt, så infallsvinkeln mot högersidan blir 36,4°. Ut parallellt med ovansidan betyder brytningsvinkeln 63,2°.'],
+ ['Formel',EQ(`Krav 2: <i>n</i> sin 36,4° = 1,00 · sin 63,2° ⇒ <i>n</i> ≈ 1,504`)],
+ ['Svar','Krav 2 ger n ≈ 1,504, men krav 1 kräver n ≥ 1,524. Båda kan inte uppfyllas samtidigt.']],
  ans:'Nej, inget brytningsindex uppfyller båda villkoren.'},
 {n:46,t:'svang',p:[0,0,1],title:'Från jämviktsläget till 0,5A',
- q:'En partikel svänger med amplituden A och perioden 2,4 s. Hur lång tid tar det från jämviktsläget till halva amplituden?',
- hint:'Rörelsen är inte jämn. Använd y = A sin(ωt).',
- steps:[['Formel',EQ(`<i>y</i> = <i>A</i> sin(<i>ωt</i>)`)],
- ['Insättning',EQ(`0,5<i>A</i> = <i>A</i> sin(<i>ωt</i>) ⇒ <i>ωt</i> = ${F('π','6')} &nbsp;(30°)`)],
+ q:'En partikel svänger harmoniskt med amplituden A och svängningstiden 2,4 s. Hur lång tid tar det för partikeln att gå från jämviktsläget till halva amplituden, 0,5A?',fig:'p46',
+ giv:[['Givet','<i>T</i> = 2,4 s, start i jämviktsläget'],['Sökt','tiden till <i>y</i> = 0,5<i>A</i>']],
+ hint:'Rörelsen är inte jämn. Använd y = A sin(ωt) och räkna i radianer.',
+ steps:[['Formel',EQ(`<i>y</i> = <i>A</i> sin(<i>ωt</i>), &nbsp;<i>ω</i> = ${F('2π','<i>T</i>')}`)],
+ ['Insättning',EQ(`0,5<i>A</i> = <i>A</i> sin(<i>ωt</i>) ⇒ sin(<i>ωt</i>) = 0,5 ⇒ <i>ωt</i> = ${F('π','6')} &nbsp;(30°)`)],
  ['Insättning',EQ(`<i>t</i> = ${F('π/6','<i>ω</i>')} = ${F('π','6')} · ${F('<i>T</i>','2π')} = ${F('<i>T</i>','12')} = ${F('2,4','12')} = 0,20 s`)]],
- ans:'0,20 s',trap:'Inte T/8. Partikeln är snabbast nära jämviktsläget.'},
+ ans:'0,20 s',trap:'Inte T/8 = 0,30 s. Partikeln är snabbast nära jämviktsläget och hinner halva vägen på bara en tolftedels period.'},
 {n:47,t:'gitter',p:[0,0,2],title:'Dubbelspalt i vätska',
- q:'En dubbelspalt sitter i en glasbehållare och laserljus (633 nm i luft) ger ett mönster på papperet. Behållaren fylls med vätska och mönstret ändras (se förstoringen). Bestäm våglängden i vätskan och vätskans brytningsindex.',fig:'p47',
- hint:'Räkna mellanrummen på samma sträcka.',
+ q:'En dubbelspalt sitter på insidan av ena kortväggen i en tom glasbehållare. På motsatta kortväggen sitter ett papper. Man lyser med laser (633 nm i luft) genom dubbelspalten och ser ett interferensmönster på papperet. Sedan fylls behållaren med en vätska och mönstret ändras. Figuren visar båda mönstren i samma förstoring. Bestäm laserljusets våglängd i vätskan och vätskans brytningsindex.',fig:'p47',
+ giv:[['Givet','<i>λ</i><sub>luft</sub> = 633 nm, två mönster på samma sträcka'],['Sökt','<i>λ</i><sub>vätska</sub> och <i>n</i>']],
+ hint:'Räkna mellanrummen (inte prickarna) på samma sträcka i båda mönstren.',
  steps:[['Insättning','Med luft: 9 prickar = 8 mellanrum. Med vätska: 13 prickar = 12 mellanrum, på samma sträcka.'],
- ['Formel','Fransavståndet är proportionellt mot λ (<span class="m"><i>x</i> ≈ <i>Lλ</i>/<i>d</i></span>).'],
+ ['Formel','Fransavståndet är proportionellt mot våglängden (<span class="m"><i>x</i> ≈ <i>Lλ</i>/<i>d</i></span>, och L och d är samma).'],
  ['Insättning',EQ(`<i>λ</i><sub>v</sub> = 633 · ${F('8','12')} = 422 nm`)],
  ['Formel',EQ(`<i>n</i> = ${F('<i>λ</i><sub>luft</sub>','<i>λ</i><sub>v</sub>')} = ${F('633','422')} = 1,5`)]],
  ans:'λ = 422 nm och n = 1,5'},
 {n:48,t:'interf',p:[0,0,2],title:'Nodlinjer i vågtank',
- q:'A och B svänger i fas i en vågtank. P och Q ligger på var sin nodlinje, och mellan dem finns två nodlinjer till. Bestäm våglängden.',fig:'p48',
+ q:'A och B är punktformiga vågkällor i en vågtank och svänger i fas. På vattenytan bildas ett mönster av nodlinjer (där vattnet står still). Punkterna P och Q ligger på var sin nodlinje, och mellan dessa två nodlinjer finns ytterligare två nodlinjer. Måtten i figuren är i cm. Bestäm vattenvågornas våglängd.',fig:'p48',
+ giv:[['Givet','AB = 8,00 cm, P och Q 5,21 cm från AB, två nodlinjer mellan P och Q'],['Sökt','<i>λ</i>']],
  hint:'Lägg origo mitt mellan A och B och räkna PA, PB, QA, QB med Pythagoras.',
- steps:[['Insättning','Koordinater (cm): A(−4,00; 0), B(4,00; 0), P(1,76; 5,21), Q(7,36; 5,21).'],
+ steps:[['Insättning','Koordinater i cm med origo mitt mellan A och B: A(−4,00; 0), B(4,00; 0), P(1,76; 5,21), Q(7,36; 5,21).'],
  ['Insättning',EQ(`<i>PA</i> = ${S('5,76² + 5,21²')} ≈ 7,767, &nbsp;<i>PB</i> = ${S('2,24² + 5,21²')} ≈ 5,671 ⇒ Δ<i>s<sub>P</sub></i> ≈ 2,096`)],
  ['Insättning',EQ(`<i>QA</i> = ${S('11,36² + 5,21²')} ≈ 12,498, &nbsp;<i>QB</i> = ${S('3,36² + 5,21²')} ≈ 6,199 ⇒ Δ<i>s<sub>Q</sub></i> ≈ 6,299`)],
- ['Formel','Nodlinjer har Δs = (k + ½)λ. Två linjer emellan ⇒ Q:s linje ligger tre steg längre ut.'],
+ ['Formel','Nodlinjer har Δs = (k + ½)λ. Två nodlinjer emellan betyder att Q:s nodlinje ligger tre steg längre ut än P:s.'],
  ['Insättning',EQ(`Δ<i>s<sub>Q</sub></i> − Δ<i>s<sub>P</sub></i> = 3<i>λ</i> ⇒ <i>λ</i> = ${F('4,203','3')} ≈ 1,40 cm`)],
- ['Kontroll','Δs<sub>P</sub> = 2,10 = 1,5λ. Stämmer med en nodlinje.']],
+ ['Kontroll','Δs<sub>P</sub> = 2,10 cm = 1,5λ och Δs<sub>Q</sub> = 6,30 cm = 4,5λ. Båda är halvtal gånger λ, så de ligger på nodlinjer.']],
  ans:'λ ≈ 1,40 cm'}
 ];
+
 const TASK=Object.fromEntries(TASKS.map(t=>[t.n,t]));
 TASKS.forEach(t=>{t.level=t.p[2]>0?'A':t.p[1]>0?'C':'E'});
 
@@ -1003,10 +1170,39 @@ const PLAN=[
 ];
 const EXAM=new Date('2026-12-04T10:10:00+01:00');
 /* ---------- state ---------- */
+/* ---------- state + sync ---------- */
 const KEY='vagor-fy2-v1';
-let ST={status:{},flags:{},notes:{},read:{},theme:'auto',scale:1,hideDone:false,quizBest:0,last:null};
-try{const raw=localStorage.getItem(KEY);if(raw)ST=Object.assign(ST,JSON.parse(raw))}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
+const MAPS=['status','flags','notes','read'],SCAL=['theme','scale','quizBest','last'];
+let ST={status:{},flags:{},notes:{},read:{},theme:'auto',scale:1,quizBest:0,last:null,mt:{}};
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+try{const raw=lsGet(KEY);if(raw){const o=JSON.parse(raw);MAPS.forEach(m=>{if(o[m]&&typeof o[m]==='object')ST[m]=o[m]});SCAL.forEach(k=>{if(k in o)ST[k]=o[k]});ST.mt=o.mt||{};
+  if(!o.mt&&o._t){const f=flat(ST);Object.keys(f).forEach(k=>ST.mt[k]=o._t)}}}catch(e){}
+function flat(o){const f={};MAPS.forEach(m=>{const v=o[m]||{};Object.keys(v).forEach(k=>{if(v[k]!==undefined&&v[k]!==null&&v[k]!==false&&v[k]!=='')f[m+'.'+k]=v[k]})});SCAL.forEach(k=>{if(o[k]!==undefined&&o[k]!==null)f[k]=o[k]});return f}
+function unflat(f){MAPS.forEach(m=>ST[m]={});SCAL.forEach(k=>{if(!(k in f))ST[k]=k==='theme'?'auto':k==='scale'?1:k==='quizBest'?0:null});Object.keys(f).forEach(k=>{const i=k.indexOf('.');if(i>0&&MAPS.includes(k.slice(0,i)))ST[k.slice(0,i)][k.slice(i+1)]=f[k];else if(SCAL.includes(k))ST[k]=f[k]})}
+let PREV=flat(ST);
+const SYNC={cloud:null,state:'local',at:0,busy:false,dirty:false,timer:0};
+function payload(){return{v:2,flat:flat(ST),mt:ST.mt,_t:Date.now()}}
+function saveLocal(){if(lsSet(KEY,JSON.stringify(Object.assign({},ST,{_t:Date.now()})))&&!SYNC.cloud){SYNC.at=Date.now()}}
+function save(){const f=flat(ST),now=Date.now();new Set([...Object.keys(f),...Object.keys(PREV)]).forEach(k=>{if(JSON.stringify(f[k])!==JSON.stringify(PREV[k]))ST.mt[k]=now});PREV=f;
+  saveLocal();if(SYNC.cloud){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(pushCloud,600)}}
+/* merge another copy (cloud or sync code) into ST; newest change per item wins */
+function mergeIn(r){if(!r)return{changed:false,localNewer:false};
+  let rf=r.flat,rmt=r.mt||{};
+  if(!rf){rf=flat(r);if(!r.mt){rmt={};Object.keys(rf).forEach(k=>rmt[k]=r._t||1)}}
+  const lf=flat(ST);let changed=false,localNewer=false;
+  new Set([...Object.keys(rf),...Object.keys(rmt),...Object.keys(lf),...Object.keys(ST.mt)]).forEach(k=>{
+    const tr=rmt[k]||0,tl=ST.mt[k]||0;
+    if(tr>tl){const has=k in rf;if(has?JSON.stringify(lf[k])!==JSON.stringify(rf[k]):(k in lf))changed=true;if(has)lf[k]=rf[k];else delete lf[k];ST.mt[k]=tr}
+    else if(tl>tr)localNewer=true});
+  if(changed){unflat(lf);PREV=flat(ST);saveLocal();applyPrefs();rerender()}
+  return{changed,localNewer}}
+function rerender(){const open=$('.sheet.on');if(open){if(open.id==='taskSheet'&&curTask){const n=curTask.n;$$('[data-rate]',open).forEach(x=>x.setAttribute('aria-pressed',ST.status[n]===x.dataset.rate))}}else{const sc=window.scrollY;showView(curView);window.scrollTo(0,sc)}}
+var pushCloud=function(){if(!SYNC.cloud)return;if(SYNC.busy){SYNC.dirty=true;return}SYNC.busy=true;
+  SYNC.cloud.set(payload()).then(()=>{SYNC.state='cloud';SYNC.at=Date.now()}).catch(()=>{SYNC.state='error'}).finally(()=>{SYNC.busy=false;if(SYNC.dirty){SYNC.dirty=false;pushCloud()}})}
+function syncCode(){const j=JSON.stringify(payload());return 'VAG2-'+btoa(unescape(encodeURIComponent(j)))}
+function readCode(c){c=(c||'').trim().replace(/\s+/g,'');if(!c.startsWith('VAG2-'))throw 0;return JSON.parse(decodeURIComponent(escape(atob(c.slice(5)))))}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1049,6 +1245,28 @@ window.addEventListener('hashchange',route);
 
 /* ---------- overview ---------- */
 function countdownParts(){const ms=EXAM-Date.now();if(ms<=0)return null;const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return{d,h,m}}
+const DAYN=['sön','mån','tis','ons','tor','fre','lör'],MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+function studyDays(){const now=new Date(),ex=new Date(EXAM);ex.setHours(0,0,0,0);const d0=new Date(now);d0.setHours(0,0,0,0);let n=Math.round((ex-d0)/864e5);if(now.getHours()>=22)n-=1;return Math.max(0,n)}
+function heroTitle(){if(Date.now()>=EXAM)return 'Provet är skrivet';const n=studyDays();return n<=0?'Provdag':n===1?'Vågor: sista pluggdagen':`Vågor: ${n} pluggdagar kvar`}
+function planHtml(){
+  if(Date.now()>=EXAM)return '<p class="muted">Provet är skrivet. Bra jobbat med plugget!</p>';
+  const order=t=>'ECA'.indexOf(t.level);
+  const todo=TASKS.filter(t=>!statusOf(t.n)).sort((a,b)=>order(a)-order(b)||a.n-b.n);
+  const core=todo.filter(t=>t.level!=='A'),aTodo=todo.filter(t=>t.level==='A');
+  const bad=TASKS.filter(t=>['fel','delvis'].includes(statusOf(t.n))||ST.flags[t.n]).length;
+  const days=studyDays();
+  if(days<=0)return `<div class="goal"><div><b>Provdag.</b> Räkna inga nya uppgifter nu. Läs formelbladet och fällorna i genomgångarna, ät frukost och ta med räknare och formelblad.</div></div><div class="row"><button class="btn pri" data-go="formler">Formelbladet</button><button class="btn" data-go="testa">Snabb quiz</button></div>`;
+  const per=days>=2?Math.ceil(core.length/(days-0.5)):core.length;
+  const todayIds=(days>=2?core.slice(0,per):core).map(t=>t.n);
+  const cnt=l=>todo.filter(t=>t.level===l).length;
+  let rows='';const base=new Date();base.setHours(12,0,0,0);let left=core.length;
+  for(let i=0;i<days;i++){const d=new Date(base.getTime()+i*864e5);const last=i===days-1;const n=last?left:Math.min(per,left);left-=n;
+    const what=last?`${n?n+' nya uppgifter, sedan ':''}räkna om fel och kör begreppsquizen`:`${n} nya uppgifter (E och C först)`;
+    rows+=`<li class="${i===0?'today':''}"><div class="d">${i===0?'I dag':DAYN[d.getDay()][0].toUpperCase()+DAYN[d.getDay()].slice(1)}<small>${d.getDate()} ${MON[d.getMonth()]}</small></div><div class="what">${what}</div><span></span></li>`}
+  rows+=`<li class="exam"><div class="d">Fre<small>4 dec</small></div><div class="what">Prov Fysik 2: vågor, 10.10–11.40</div><span></span></li>`;
+  return `<div class="goal"><b class="big">${todayIds.length}</b><div><b>uppgifter i dag</b><div class="small muted">${todo.length} kvar totalt: E ${cnt('E')}, C ${cnt('C')}, A ${cnt('A')}. ${aTodo.length?'A-uppgifterna är bonus om tiden räcker.':''}</div></div></div>
+  <div class="row" style="margin-bottom:.8rem">${todayIds.length?`<button class="btn pri" data-queue="${todayIds.join(',')}">Starta dagens pass</button>`:''}${bad?`<button class="btn" data-redo="1">Räkna om fel (${bad})</button>`:''}${!todayIds.length&&aTodo.length?`<button class="btn" data-queue="${aTodo.map(t=>t.n).join(',')}">A-uppgifter (${aTodo.length})</button>`:''}</div>
+  <ul class="plan">${rows}</ul>`}
 function renderOverview(){
   const all=topicStats(TASKS.map(t=>t.n));const done=all.r+all.d+all.f;const cd=countdownParts();
   const W=340,H=96,amp=30,cy=50;
@@ -1065,7 +1283,7 @@ function renderOverview(){
   const next=TASKS.find(t=>!statusOf(t.n));
   $('#v-oversikt').innerHTML=`
   <div class="hero">
-    <h1>Vågor på 4 dagar</h1>
+    <h1>${heroTitle()}</h1>
     <p class="muted" style="margin:.2rem 0 0">Kapitelprov Fysik 2, fre 4 dec kl 10.10–11.40.</p>
     ${cd?`<div class="count" aria-label="Tid kvar till provet"><div><b>${cd.d}</b><span>dagar</span></div><div><b>${cd.h}</b><span>timmar</span></div><div><b>${cd.m}</b><span>minuter</span></div></div>`:'<p><b>Provdags!</b></p>'}
     <div class="wavebox"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Alla 48 uppgifter som punkter på en våg">${PL(path,'').replace('class=""','fill="none" stroke="var(--wave)" stroke-width="2" opacity=".55"')}${dots}</svg></div>
@@ -1076,13 +1294,13 @@ function renderOverview(){
     </div>
   </div>
   <div class="sec"><h2>Plan till provet</h2></div>
-  <ul class="plan">${planRows}</ul>
+  ${planHtml()}
   <div class="sec"><h2>Områden</h2><button class="btn sm ghost" data-go="genomgang">Alla genomgångar</button></div>
   <div>${TOPICS.map(t=>{const st=topicStats(t.tasks);return `<button class="trow" data-topic="${t.id}"><span class="ticon">${ICON[t.id]}</span><span><b>${t.name}</b><span class="small muted"> &nbsp;${st.r+st.d+st.f}/${st.tot} gjorda${ST.read[t.id]?', genomgång läst':''}</span>${barHtml(st)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button>`}).join('')}</div>
   <div class="sec"><h2>Så funkar appen</h2></div>
   <div class="panel small">
     <p>Öppna en uppgift och försök själv först. Ta en <b>ledtråd</b> om du kör fast, sedan <b>nästa steg</b> ett i taget. Varje lösning visar formeln innan siffrorna sätts in.</p>
-    <p>Markera <b>Rätt, Delvis eller Fel</b> efteråt. Fel och delvis hamnar i <b>Räkna om fel</b>, och punkterna på vågen ovan färgas. Allt sparas i den här webbläsaren.</p>
+    <p>Markera <b>Rätt, Delvis eller Fel</b> efteråt. Fel och delvis hamnar i <b>Räkna om fel</b>, och punkterna på vågen ovan färgas. ${SYNC.cloud?'Allt sparas automatiskt i ditt Claude-konto.':'Allt sparas i den här webbläsaren. Under ⚙️ finns en synkkod om du vill flytta framstegen.'}</p>
     <p>Fokusläget (ikonen uppe till höger i en uppgift) visar bara uppgiften med större text. Svep eller använd pilarna för att byta.</p>
   </div>`;
 }
@@ -1175,6 +1393,7 @@ function openTask(n,fromRoute){
   </div>
   <div class="sheet-body">
     <div class="qtext">${t.q}</div>
+    ${t.giv?`<div class="giv">${t.giv.map(([a,b])=>`<b>${a}</b><span class="m-in">${b}</span>`).join('')}</div>`:''}
     ${figFor(t)}
     ${choiceHtml}
     <div class="actions">
@@ -1459,20 +1678,32 @@ function openTimer(){openModal(mhead('Pluggtimer')+`<p class="muted small" style
   $('#tmReset').onclick=()=>{TM.run=false;TM.mode='plugg';TM.left=TM.len.plugg;tmTick()};
   $('#tmSkip').onclick=()=>{TM.mode=TM.mode==='plugg'?'paus':'plugg';TM.left=TM.len[TM.mode];TM.end=Date.now()+TM.left*1000;tmTick()};tmTick()})}
 
+function syncText(){const t=SYNC.at?new Date(SYNC.at).toTimeString().slice(0,5):'';
+  if(SYNC.cloud)return `<span class="syncdot ${SYNC.state==='error'?'error':'cloud'}"></span>${SYNC.state==='error'?'Kunde inte nå kontot just nu. Sparat i webbläsaren, försöker igen.':'Sparas automatiskt i ditt Claude-konto och följer med till andra enheter.'}${t&&SYNC.state!=='error'?' Senast sparat '+t+'.':''}`;
+  if(SYNC.state==='connecting')return '<span class="syncdot"></span>Ansluter till ditt Claude-konto…';
+  return `<span class="syncdot"></span>Sparas i den här webbläsaren${t?', senast '+t:''}. På iPhone: lägg sidan på hemskärmen (Dela → Lägg till på hemskärmen), annars kan Safari rensa sparad data om du inte öppnar den på 7 dagar.`}
 function openSettings(){const done=Object.keys(ST.status).length;
   openModal(mhead('Inställningar')+`<h3 style="font-size:1em">Tema</h3><div class="row" id="thRow">${[['auto','Som telefonen'],['light','Ljust'],['dark','Mörkt']].map(([k,l])=>`<button class="fchip" data-th="${k}" aria-pressed="${ST.theme===k}">${l}</button>`).join('')}</div>
   <h3 style="font-size:1em;margin-top:1rem">Textstorlek</h3><div class="ctrl" style="margin-top:0">${slider('fsz','Storlek',0.9,1.3,0.05,ST.scale)}</div>
-  <h3 style="font-size:1em;margin-top:1rem">Framsteg</h3><p class="small muted">${done} uppgifter bedömda, ${Object.keys(ST.flags).length} flaggade, ${Object.keys(ST.notes).length} anteckningar. Sparas bara i den här webbläsaren.</p>
-  <div class="row"><button class="btn sm" id="expBtn">Kopiera framsteg</button><button class="btn sm" id="resBtn" style="color:var(--ray)">Nollställ allt</button></div>
+  <h3 style="font-size:1em;margin-top:1rem">Sparning</h3><p class="small" id="syncTxt">${syncText()}</p>
+  <p class="small muted">Synkkoden flyttar framstegen mellan Claude-appen, GitHub-versionen och andra webbläsare. Koderna slås ihop: för varje uppgift vinner den senaste ändringen.</p>
+  <div class="row"><button class="btn sm" id="codeCopy">Kopiera synkkod</button><button class="btn sm" id="codePaste">Klistra in synkkod</button></div><div id="codeBox"></div>
+  <h3 style="font-size:1em;margin-top:1rem">Framsteg</h3><p class="small muted">${done} uppgifter bedömda, ${Object.keys(ST.flags).length} flaggade, ${Object.keys(ST.notes).length} anteckningar.</p>
+  <div class="row"><button class="btn sm" id="expBtn">Kopiera som lista</button><button class="btn sm" id="resBtn" style="color:var(--ray)">Nollställ allt</button></div>
   <h3 style="font-size:1em;margin-top:1rem">Kortkommandon</h3><p class="small"><span class="kbd">/</span> sök &nbsp; <span class="kbd">F</span> helskärm &nbsp; <span class="kbd">←</span> <span class="kbd">→</span> byt uppgift &nbsp; <span class="kbd">Mellanslag</span> nästa steg &nbsp; <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> rätt/delvis/fel &nbsp; <span class="kbd">Esc</span> stäng</p>`,()=>{
   $$('[data-th]',$('#mbox')).forEach(b=>b.onclick=()=>{ST.theme=b.dataset.th;save();applyPrefs();$$('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.th===ST.theme))});
   const f=$('#fsz');const fo=()=>$('#fszo').textContent=Math.round(ST.scale*100)+' %';fo();f.oninput=()=>{ST.scale=+f.value;applyPrefs();fo();save()};
+  const copy=(txt,ok)=>{const fb=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let r=false;try{r=document.execCommand('copy')}catch(e){}ta.remove();return r};
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok)).catch(()=>{if(fb())toast(ok);else{$('#codeBox').innerHTML=`<textarea class="code" readonly>${esc(txt)}</textarea><p class="small muted">Markera och kopiera texten.</p>`}})};
+  $('#codeCopy').onclick=()=>copy(syncCode(),'Synkkod kopierad. Klistra in den i den andra versionen under ⚙️.');
+  $('#codePaste').onclick=()=>{$('#codeBox').innerHTML=`<textarea class="code" id="codeIn" placeholder="Klistra in koden här (börjar med VAG2-)"></textarea><button class="btn sm pri" id="codeGo">Slå ihop</button>`;$('#codeIn').focus();
+    $('#codeGo').onclick=()=>{try{const r=readCode($('#codeIn').value);const m=mergeIn(r);if(SYNC.cloud)pushCloud();closeModal();toast(m.changed?'Framstegen är ihopslagna':'Inget nytt i koden, du har redan allt')}catch(e){toast('Koden gick inte att läsa. Kopiera hela koden igen.')}}};
   $('#expBtn').onclick=()=>{const txt=TASKS.map(t=>`${t.n}: ${statusOf(t.n)?STATUS_TXT[statusOf(t.n)]:'–'}${ST.flags[t.n]?' ★':''}`).join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Kopierat. Klistra in i en chatt för att få hjälp med felen.')).catch(()=>toast('Kunde inte kopiera'))};
   $('#resBtn').onclick=()=>{if(confirm('Nollställa alla bedömningar, flaggor och anteckningar?')){ST.status={};ST.flags={};ST.notes={};ST.read={};ST.last=null;save();closeModal();showView(curView);toast('Allt nollställt')}}})}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-go],[data-task],[data-topic],[data-close],[data-plan],[data-redo],[data-markread],[data-fullscreen],[data-mclose],[data-f]');if(!el)return;
+  const el=e.target.closest('[data-queue],[data-go],[data-task],[data-topic],[data-close],[data-plan],[data-redo],[data-markread],[data-fullscreen],[data-mclose],[data-f]');if(!el)return;
   const d=el.dataset;
   if(d.mclose!==undefined){closeModal();return}
   if(el.closest('#modal'))closeModal();
@@ -1481,6 +1712,7 @@ document.addEventListener('click',e=>{
   if(d.fullscreen!==undefined){toggleFull();return}
   if(d.markread){ST.read[d.markread]=!ST.read[d.markread];save();openTopic(d.markread,true);toast(ST.read[d.markread]?'Markerad som läst':'Avmarkerad');return}
   if(d.redo){startRedo();return}
+  if(d.queue){const ids=d.queue.split(',').map(Number);queue=ids;queueLabel='i dagens pass';go('u'+ids[0]);return}
   if(d.plan){const [a,b]=d.plan.split('-').map(Number);const ids=TASKS.filter(t=>t.n>=a&&t.n<=b).map(t=>t.n);queue=ids;queueLabel='i passet';go('u'+(ids.find(n=>!statusOf(n))||ids[0]));return}
   if(d.task){if(!el.closest('#taskSheet')||el.id==='prevT'||el.id==='nextT'){}else{}openTask(+d.task);return}
   if(d.topic){openTopic(d.topic);return}
@@ -1505,6 +1737,24 @@ document.addEventListener('keydown',e=>{
 setInterval(()=>{if(curView==='oversikt'&&!$('.sheet.on')){const cd=countdownParts(),c=$('.count');if(c&&cd)c.innerHTML=`<div><b>${cd.d}</b><span>dagar</span></div><div><b>${cd.h}</b><span>timmar</span></div><div><b>${cd.m}</b><span>minuter</span></div>`}},30000);
 
 renderNav();route();
+/* ---------- cloud save (claude.ai): per person, merged item by item ---------- */
+(async()=>{
+  if(!window.claude||typeof window.claude.use!=='function')return;
+  SYNC.state='connecting';
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user){SYNC.state='local';return}const id=await user.id();if(!id){SYNC.state='local';return}
+    const ref=db.doc('data/users/'+id+'/progress');
+    const get=()=>Promise.race([ref.get(),new Promise((_,rej)=>setTimeout(()=>rej('timeout'),10000))]);
+    const first=await get();const r=first.exists?first.data():null;
+    const m=mergeIn(r);SYNC.cloud=ref;SYNC.state='cloud';SYNC.at=Date.now();
+    pushCloud=function(){if(SYNC.busy){SYNC.dirty=true;return}SYNC.busy=true;
+      get().then(sn=>{mergeIn(sn.exists?sn.data():null);return ref.set(payload())}).then(()=>{SYNC.state='cloud';SYNC.at=Date.now()}).catch(()=>{SYNC.state='error'})
+        .finally(()=>{SYNC.busy=false;if(SYNC.dirty){SYNC.dirty=false;pushCloud()}})};
+    if(m.localNewer||!r||!r.flat)pushCloud();
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){get().then(sn=>mergeIn(sn.exists?sn.data():null)).catch(()=>{})}else{clearTimeout(SYNC.timer);pushCloud()}});
+  }catch(e){SYNC.state='error'}
+})();
 </script>
 </body>
 </html>
