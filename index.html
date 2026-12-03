@@ -51,7 +51,7 @@ a{color:var(--wave)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* top bar */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;min-height:56px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:55;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;min-height:56px}
 .brand{display:flex;align-items:center;gap:.55rem;min-width:0;flex:1;background:none;border:0;padding:0;text-align:left}
 .brand svg{flex:none}
 .brand b{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.15em;display:block;line-height:1.1}
@@ -62,6 +62,7 @@ a{color:var(--wave)}
 .ib svg{width:21px;height:21px}
 .chip-timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:.85em;padding:.25rem .55rem;border-radius:99px;background:var(--amber-soft);color:var(--amber);border:0;display:none}
 .chip-timer.on{display:inline-block}
+@media (max-width:460px){.top:has(.chip-timer.on) .brand>span{display:none}}
 
 /* layout */
 .shell{display:flex;max-width:1200px;margin:0 auto}
@@ -152,13 +153,17 @@ main{flex:1;min-width:0;padding:1rem .9rem calc(84px + env(safe-area-inset-botto
 .flag{color:var(--amber)}
 
 /* task view */
-.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior:contain}
+.sheet{position:fixed;inset:0;top:calc(env(safe-area-inset-top,0px) + var(--toph,57px));z-index:50;background:var(--bg);overflow-y:auto;display:none;padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior:contain}
 .sheet.on{display:block}
 .sheet-head{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.4rem;padding:.45rem .6rem;min-height:56px}
 .sheet-head .grow{flex:1;min-width:0}
 .sheet-head b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1em;display:block;line-height:1.1}
 .sheet-body{max-width:760px;margin:0 auto;padding:1rem .9rem 6rem}
 .focus .sheet-body{font-size:1.12em;max-width:860px}
+.sheet.focus,body.immersive .sheet{top:0;z-index:57;padding-top:env(safe-area-inset-top,0px)}
+.sheet-head .fx{display:none}
+.sheet.focus .sheet-head .fx,body.immersive .sheet-head .fx{display:grid}
+body.immersive.sheet-open .exitimm{display:none}
 .qtext{font-size:1.05em}
 .s-skip{background:var(--line);border-color:var(--line)}
 ol.rec{padding-left:1.3rem;margin:.3rem 0}ol.rec li{margin:.25rem 0}
@@ -1145,30 +1150,38 @@ TASKS.forEach(t=>{t.level=t.p[2]>0?'A':t.p[1]>0?'C':'E'});
 
 /* ---------- concept quiz ---------- */
 const QUIZ=[
-['Var är farten störst i en harmonisk svängning?',['I jämviktsläget','I vändlägena','Vid halva amplituden','Lika stor överallt'],'Farten är störst där vikten passerar jämviktsläget och noll i vändlägena.'],
-['Massan i en fjäderpendel fyrdubblas. Vad händer med perioden?',['Den fördubblas','Den halveras','Den fyrdubblas','Ingenting'],'T = 2π√(m/k): √4 = 2.'],
-['Vilken storhet ändras inte när en våg går in i ett nytt medium?',['Frekvensen','Våglängden','Hastigheten','Riktningen'],'Frekvensen bestäms av källan.'],
-['Sträng med grundtonen f. Vilken frekvens har första övertonen?',['2f','3f','1,5f','4f'],'Sträng och öppet rör: alla multipler.'],
-['Rör slutet i ena änden med grundtonen f. Första övertonen?',['3f','2f','4f','1,5f'],'Slutet rör: bara udda multipler.'],
-['Avståndet mellan två noder i en stående våg är',['λ/2','λ','λ/4','2λ'],'Nod–nod = λ/2, nod–buk = λ/4.'],
-['Två källor i fas. En punkt har vägskillnaden 2,5λ. Det blir',['Minimum','Maximum','Varken eller','Beror på amplituden'],'Halvtal gånger λ ger utsläckning.'],
-['Ljudnivån ökar med 20 dB. Intensiteten blir',['100 gånger större','20 gånger större','Dubbelt så stor','10 gånger större'],'Varje +10 dB är ×10.'],
-['En ambulans kör mot dig. Du hör',['Högre frekvens','Lägre frekvens','Samma frekvens men starkare','Längre våglängd'],'Vågorna trycks ihop framför källan.'],
-['Totalreflektion kan ske när ljus går från',['Glas till luft','Luft till glas','Luft till vatten','Vakuum till glas'],'Från högre till lägre n.'],
-['Ljud går från luft till vatten. Strålen bryts',['Från normalen','Mot normalen','Inte alls','Bara rakt fram'],'Ljud går fortare i vatten.'],
-['Gitter med 500 linjer/mm har gitterkonstanten',['2,0 µm','0,5 µm','500 nm','2,0 mm'],'d = 1/500 mm = 0,002 mm.'],
-['Vilken färg böjs mest i ett gitter?',['Röd','Violett','Grön','Alla lika'],'Längst våglängd ger störst vinkel.'],
-['Ett gitterförsök sänks ned i vatten. Vinklarna',['Minskar','Ökar','Blir oförändrade','Försvinner'],'λ minskar till λ/n.'],
-['Vinklar vid reflektion och brytning mäts mot',['Normalen','Ytan','Horisontalen','Den andra strålen'],'Alltid mot normalen.'],
-['Hur många halva våglängder ryms på en sträng med 3 bukar?',['3','1,5','6','4'],'En buk = λ/2.'],
-['I ett resonansrör ligger två resonanslägen i rad isär med',['λ/2','λ/4','λ','3λ/4'],'En buk till = en halv våglängd.'],
-['108 km/h i m/s är',['30 m/s','39 m/s','108 m/s','3,6 m/s'],'Dela med 3,6.'],
-['Första minimum bakom en dubbelspalt gäller när',['d sin α = 0,5λ','d sin α = λ','d sin α = 0','d sin α = 2λ'],'Min: (k + ½)λ.'],
-['Gränsvinkeln för glas (n = 1,50) mot luft är cirka',['41,8°','48,6°','30°','56,3°'],'sin α = 1/1,50.'],
-['Två pulser möts på en sträng. Efteråt',['Fortsätter de som förut','Studsar de tillbaka','Är båda borta','Har de blivit en större puls'],'Superposition: de passerar genom varandra.'],
-['I en a–x-graf för harmonisk svängning är lutningen',['−ω²','ω','−ω','ω²/2'],'a = −ω²x.'],
-['Var i en fjädersvängning är den resulterande kraften störst?',['I vändlägena','I jämviktsläget','Vid halva amplituden','Lika stor överallt'],'F = ma och a är störst i vändlägena.'],
-['Planparallell glasplatta: utgående stråle är',['Parallell med den infallande','Vinkelrät mot den infallande','Alltid totalreflekterad','Bruten mot normalen'],'Den förskjuts men byter inte riktning.']
+['Var i en harmonisk svängning har kroppen störst fart?',['I jämviktsläget','I vändlägena','Halvvägs mellan jämviktsläget och ett vändläge','Farten är lika stor överallt'],'I vändlägena vänder kroppen och står still ett ögonblick. Farten är störst när den passerar jämviktsläget: v_max = Aω.'],
+['Var i en harmonisk svängning är accelerationen störst?',['I vändlägena','I jämviktsläget','Halvvägs mellan jämviktsläget och ett vändläge','Accelerationen är lika stor överallt'],'a = −ω²y, så accelerationen är störst där elongationen är störst, alltså i vändlägena. I jämviktsläget är den noll.'],
+['Vad menas med elongation?',['Avståndet från jämviktsläget just nu','Största avståndet från jämviktsläget','Tiden för en hel svängning','Antalet svängningar per sekund'],'Elongationen y är läget just nu. Det största värdet kallas amplitud A. Tiden för en svängning är perioden T, och svängningar per sekund är frekvensen f.'],
+['En vikt i en fjäder svänger med perioden T. Massan fyrdubblas. Vilken blir den nya perioden?',['2T','T/2','4T','T'],'T = 2π√(m/k). Fyra gånger så stor massa ger √4 = 2 gånger så lång period.'],
+['Amplituden i en fjädersvängning fördubblas. Vad händer med perioden?',['Den ändras inte','Den fördubblas','Den halveras','Den blir √2 gånger längre'],'T = 2π√(m/k) innehåller inte amplituden. Däremot fördubblas största farten, v_max = Aω.'],
+['Vad visar lutningen i en a–x-graf för en harmonisk svängning?',['−ω²','ω','Perioden T','Amplituden A'],'a = −ω²x är en rät linje genom origo. Lutningen är −ω², och sedan ger T = 2π/ω perioden.'],
+['Vilken typ av våg är ljud i luft?',['Longitudinell','Transversell','Elektromagnetisk','Stående'],'Luftmolekylerna svänger fram och tillbaka längs med utbredningsriktningen. Det kallas longitudinell våg.'],
+['En våg har frekvensen 50 Hz och våglängden 2,0 m. Hur fort går den?',['100 m/s','25 m/s','52 m/s','0,04 m/s'],'v = fλ = 50 · 2,0 = 100 m/s.'],
+['Frekvensen från en vibrator fördubblas medan vågfarten i strängen är densamma. Vad händer med våglängden?',['Den halveras','Den fördubblas','Den ändras inte','Den fyrdubblas'],'λ = v/f. Samma v och dubbla f ger halva λ.'],
+['En våg går från luft in i vatten. Vilken storhet är densamma i båda medierna?',['Frekvensen','Våglängden','Utbredningshastigheten','Både våglängden och hastigheten'],'Frekvensen bestäms av källan och ändras aldrig vid en gränsyta. Hastigheten och våglängden ändras.'],
+['Två pulser på ett rep möts och passerar varandra. Hur ser de ut efteråt?',['Precis som innan de möttes','De har studsat tillbaka','De har släckt ut varandra','De har slagits ihop till en större puls'],'Superposition: medan pulserna överlappar adderas utslagen. Efteråt fortsätter de som om ingenting hänt.'],
+['En sträng är fast i båda ändarna och har grundtonen f. Vilken frekvens har första övertonen?',['2f','3f','f/2','4f'],'Sträng (och rör öppet i båda ändar): alla heltalsmultipler f, 2f, 3f … Första övertonen är 2f.'],
+['Ett rör är slutet i ena änden och har grundtonen f. Vilken frekvens har första övertonen?',['3f','2f','f/2','4f'],'Sluten ände = nod, öppen ände = buk. Då finns bara udda multipler: f, 3f, 5f … Första övertonen är 3f.'],
+['Hur långt är det mellan två närliggande noder i en stående våg?',['λ/2','λ','λ/4','2λ'],'Nod till nod är en halv våglängd. Nod till buk är en kvarts våglängd.'],
+['En sträng svänger med 3 bukar mellan fästena. Hur lång är strängen uttryckt i våglängder?',['1,5λ','3λ','0,75λ','6λ'],'Varje buk är λ/2, så L = 3 · λ/2 = 1,5λ.'],
+['Vattnet i ett resonansrör sänks. Hur långt isär ligger två resonanslägen i rad?',['λ/2','λ/4','λ','3λ/4'],'För nästa resonans måste luftpelaren få en buk och en nod till, alltså bli en halv våglängd längre.'],
+['Två källor svänger i fas. I punkten P är vägskillnaden 2,5λ. Vad blir det i P?',['Utsläckning (minimum)','Förstärkning (maximum)','Halva amplituden','Det beror på avståndet till källorna'],'Vägskillnad = heltal · λ ger maximum. Halvtal · λ (0,5λ, 1,5λ, 2,5λ …) ger minimum.'],
+['Två källor svänger i fas. Vad är det alltid på mittlinjen mellan dem?',['Förstärkning (maximum)','Utsläckning (minimum)','Ingen våg alls','Det beror på frekvensen'],'På mittlinjen är det lika långt till båda källorna. Vägskillnaden 0 = 0 · λ ger maximum.'],
+['Ljudnivån ökar med 20 dB. Hur många gånger större blir intensiteten?',['100 gånger','20 gånger','2 gånger','10 gånger'],'Varje +10 dB är 10 gånger större intensitet. +20 dB blir 10 · 10 = 100 gånger.'],
+['Två lika starka högtalare spelar i stället för en. Ungefär hur mycket ökar ljudnivån?',['3 dB','6 dB','10 dB','2 dB'],'Dubbel intensitet: ΔL = 10 · lg 2 ≈ 3 dB.'],
+['En ambulans med siren kör mot dig. Hur låter sirenen jämfört med om ambulansen stod still?',['Högre ton','Lägre ton','Samma ton men starkare','Samma ton men svagare'],'Vågtopparna trycks ihop framför källan. Kortare våglängd ger högre frekvens, alltså högre ton.'],
+['En bil som tutar kör bort från dig. Vad händer med våglängden som når dig?',['Den blir längre','Den blir kortare','Den är oförändrad','Den växlar mellan längre och kortare'],'Bakom källan dras vågorna ut: λ\' = (v + v_k)/f. Längre våglängd ger lägre ton.'],
+['Mot vad mäts infallsvinkeln och brytningsvinkeln?',['Normalen','Gränsytan','Den vågräta linjen','Den reflekterade strålen'],'Normalen är linjen vinkelrätt mot gränsytan. Alla vinklar vid reflektion och brytning mäts mot den.'],
+['I vilket fall kan ljus totalreflekteras?',['När det går från glas till luft','När det går från luft till glas','När det går från luft till vatten','När det går från vakuum till glas'],'Totalreflektion kräver att ljuset går mot ett medium med lägre brytningsindex, alltså där det går fortare.'],
+['Hur stor är gränsvinkeln för totalreflektion från glas (n = 1,50) mot luft?',['Ungefär 42°','Ungefär 49°','Ungefär 30°','Ungefär 56°'],'sin α_g = 1/1,50 ger 41,8°. (49° är gränsvinkeln för vatten, n = 1,33.)'],
+['Ljud i luft träffar en vattenyta snett. Åt vilket håll bryts ljudet?',['Bort från normalen','Mot normalen','Det bryts inte alls','Rakt ned längs normalen'],'Ljud går fortare i vatten (1500 m/s) än i luft (340 m/s), så det bryts bort från normalen. Därför kan ljud totalreflekteras på väg ned i vatten.'],
+['En ljusstråle går snett genom en planparallell glasplatta. Hur går den ut på andra sidan?',['Parallell med den infallande strålen, men förskjuten','I exakt samma linje som den infallande','Vinkelrätt mot plattan','Den totalreflekteras alltid'],'Brytningen på väg in och på väg ut tar ut varandra, så riktningen blir densamma. Strålen förskjuts i sidled.'],
+['Ett gitter har 500 linjer per millimeter. Hur stor är gitterkonstanten d?',['2,0 µm','0,5 µm','500 nm','2,0 mm'],'d = 1/500 mm = 0,002 mm = 2,0 µm.'],
+['Hur räknar man ut den högsta ordningen k som syns med ett gitter?',['k ≤ d/λ, avrunda nedåt','k ≤ λ/d, avrunda nedåt','k ≤ d/λ, avrunda uppåt','k = d · λ'],'sin α kan som mest vara 1, så kλ ≤ d. Avrunda nedåt. Antal prickar blir 2k + 1.'],
+['Vitt ljus går genom ett gitter. Vilken färg böjs av mest i första ordningen?',['Röd','Violett','Grön','Alla lika mycket'],'d sin α = λ: längst våglängd ger störst vinkel. Rött har längst våglängd.'],
+['Ett gitterförsök flyttas från luft ned i vatten. Vad händer med avböjningsvinklarna?',['De blir mindre','De blir större','De ändras inte','Prickarna försvinner'],'I vatten är våglängden kortare, λ/n. Då blir sin α = kλ/d mindre.'],
+['När får man första minimum bakom en dubbelspalt?',['När d sin α = 0,5λ','När d sin α = λ','När d sin α = 0','När d sin α = 2λ'],'Minimum när vägskillnaden är ett halvtal gånger λ: 0,5λ, 1,5λ … Första är 0,5λ.']
 ];
 
 /* ---------- plan ---------- */
@@ -1187,14 +1200,19 @@ const MAPS=['status','flags','notes','read','skip'],SCAL=['theme','scale','quizB
 let ST={status:{},flags:{},notes:{},read:{},skip:{},theme:'auto',scale:1,quizBest:0,last:null,mt:{}};
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
-try{const raw=lsGet(KEY);if(raw){const o=JSON.parse(raw);MAPS.forEach(m=>{if(o[m]&&typeof o[m]==='object')ST[m]=o[m]});SCAL.forEach(k=>{if(k in o)ST[k]=o[k]});ST.mt=o.mt||{};
-  if(!o.mt&&o._t){const f=flat(ST);Object.keys(f).forEach(k=>ST.mt[k]=o._t)}}}catch(e){}
+const BAKKEY='vagor-fy2-bak';
+function loadRaw(){for(const k of [KEY,BAKKEY]){try{const r=lsGet(k);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')return o}}catch(e){}}return null}
+try{const o=loadRaw();if(o){MAPS.forEach(m=>{if(o[m]&&typeof o[m]==='object')ST[m]=o[m]});SCAL.forEach(k=>{if(k in o)ST[k]=o[k]});ST.mt=o.mt||{};
+  {const f=flat(ST);Object.keys(f).forEach(k=>{if(!ST.mt[k])ST.mt[k]=o._t||1})}}}catch(e){}
+/* provsimuleringen sparas separat men följer med i molnet och synkkoden */
+const MOCKKEY='vagor-mock-v1',MOCKMIN=90;
+let MOCK=null;try{MOCK=JSON.parse(lsGet(MOCKKEY)||'null')}catch(e){}
 function flat(o){const f={};MAPS.forEach(m=>{const v=o[m]||{};Object.keys(v).forEach(k=>{if(v[k]!==undefined&&v[k]!==null&&v[k]!==false&&v[k]!=='')f[m+'.'+k]=v[k]})});SCAL.forEach(k=>{if(o[k]!==undefined&&o[k]!==null)f[k]=o[k]});return f}
 function unflat(f){MAPS.forEach(m=>ST[m]={});SCAL.forEach(k=>{if(!(k in f))ST[k]=k==='theme'?'auto':k==='scale'?1:k==='quizBest'?0:null});Object.keys(f).forEach(k=>{const i=k.indexOf('.');if(i>0&&MAPS.includes(k.slice(0,i)))ST[k.slice(0,i)][k.slice(i+1)]=f[k];else if(SCAL.includes(k))ST[k]=f[k]})}
 let PREV=flat(ST);
 const SYNC={cloud:null,state:'local',at:0,busy:false,dirty:false,timer:0};
-function payload(){return{v:2,flat:flat(ST),mt:ST.mt,_t:Date.now()}}
-function saveLocal(){if(lsSet(KEY,JSON.stringify(Object.assign({},ST,{_t:Date.now()})))&&!SYNC.cloud){SYNC.at=Date.now()}}
+function payload(){return{v:2,flat:flat(ST),mt:ST.mt,mock:MOCK,_t:Date.now()}}
+function saveLocal(){const j=JSON.stringify(Object.assign({},ST,{_t:Date.now()}));if(lsSet(KEY,j)){lsSet(BAKKEY,j);if(!SYNC.cloud)SYNC.at=Date.now()}}
 function save(){const f=flat(ST),now=Date.now();new Set([...Object.keys(f),...Object.keys(PREV)]).forEach(k=>{if(JSON.stringify(f[k])!==JSON.stringify(PREV[k]))ST.mt[k]=now});PREV=f;
   saveLocal();if(SYNC.cloud){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(pushCloud,600)}}
 /* merge another copy (cloud or sync code) into ST; newest change per item wins */
@@ -1202,11 +1220,15 @@ function mergeIn(r){if(!r)return{changed:false,localNewer:false};
   let rf=r.flat,rmt=r.mt||{};
   if(!rf){rf=flat(r);if(!r.mt){rmt={};Object.keys(rf).forEach(k=>rmt[k]=r._t||1)}}
   const lf=flat(ST);let changed=false,localNewer=false;
+  if(r.mock&&r.mock.start){const a=MOCK,b=r.mock,nm=o=>Object.keys((o&&o.marks)||{}).length;
+    if(!a||b.start>a.start||(b.start===a.start&&((b.end&&!a.end)||nm(b)>nm(a)))){MOCK=b;lsSet(MOCKKEY,JSON.stringify(MOCK));changed=true}
+    else if(a.start>b.start||(a.end&&!b.end)||nm(a)>nm(b))localNewer=true}
+  else if(MOCK&&MOCK.start)localNewer=true;
   new Set([...Object.keys(rf),...Object.keys(rmt),...Object.keys(lf),...Object.keys(ST.mt)]).forEach(k=>{
-    const tr=rmt[k]||0,tl=ST.mt[k]||0;
+    const tr=rmt[k]||((k in rf)?1:0),tl=ST.mt[k]||((k in lf)?1:0);
     if(tr>tl){const has=k in rf;if(has?JSON.stringify(lf[k])!==JSON.stringify(rf[k]):(k in lf))changed=true;if(has)lf[k]=rf[k];else delete lf[k];ST.mt[k]=tr}
     else if(tl>tr)localNewer=true});
-  if(changed){unflat(lf);PREV=flat(ST);saveLocal();applyPrefs();rerender()}
+  if(changed){unflat(lf);PREV=flat(ST);saveLocal();applyPrefs();rerender();if($('#mockSheet.on')&&MOCK)openMock()}
   return{changed,localNewer}}
 function rerender(){const open=$('.sheet.on');if(open){if(open.id==='taskSheet'&&curTask){const n=curTask.n;$$('[data-rate]',open).forEach(x=>x.setAttribute('aria-pressed',ST.status[n]===x.dataset.rate))}}else{const sc=window.scrollY;showView(curView);window.scrollTo(0,sc)}}
 var pushCloud=function(){if(!SYNC.cloud)return;if(SYNC.busy){SYNC.dirty=true;return}SYNC.busy=true;
@@ -1269,19 +1291,20 @@ function planHtml(){
   const bad=TASKS.filter(t=>['fel','delvis'].includes(statusOf(t.n))||ST.flags[t.n]).length;
   const days=studyDays();
   if(days<=0)return `<div class="goal"><div><b>Provdag.</b> Räkna inga nya uppgifter nu. Läs sista kvällen-kortet, ät frukost och ta med räknare, formelblad och linjal.</div></div><div class="row"><button class="btn pri" data-cram="1">Sista kvällen-kort</button><button class="btn" data-go="testa">Snabb quiz</button></div>`;
-  const per=days>=2?Math.ceil(core.length/(days-0.5)):core.length;
-  let todayIds=(days>=2?core.slice(0,per):core).map(t=>t.n);
-  if(diag.length)todayIds=diag.concat(todayIds.filter(n=>!diag.includes(n)));
+  const CAP=20,per=Math.min(CAP,days>=2?Math.ceil(core.length/(days-0.5)):core.length);
+  let todayIds=core.slice(0,per).map(t=>t.n);
+  const over=Math.max(0,core.length-per*days);
+  if(diag.length)todayIds=diag.concat(core.map(t=>t.n).filter(n=>!diag.includes(n))).slice(0,Math.max(per,diag.length));
   let diagCard='';
   if(diag.length){diagCard=`<div class="goal"><b class="big">${diag.length}</b><div><b>uppgifter kvar i snabbtestet</b><div class="small muted">En uppgift per typ, ca ${Math.max(5,diag.length*2)} min. Det du klarar behöver du inte öva mer på, och planen nedan krymper.</div></div></div><div class="row" style="margin-bottom:.8rem"><button class="btn pri" data-diag="1">${diag.length===TYPES.length?'Starta snabbtestet':'Fortsätt snabbtestet'}</button></div>`}
   let rows='';const base=new Date();base.setHours(12,0,0,0);let left=core.length;
-  for(let i=0;i<days;i++){const d=new Date(base.getTime()+i*864e5);const last=i===days-1;const n=last?left:Math.min(per,left);left-=n;
+  for(let i=0;i<days;i++){const d=new Date(base.getTime()+i*864e5);const last=i===days-1;const n=Math.min(per,left);left-=n;
     const what=last?`${n?n+' uppgifter, sedan ':''}räkna om fel och gör provsimuleringen`:`${i===0&&diag.length?'snabbtestet, sedan ':''}${n} uppgifter (svagaste typerna först)`;
     rows+=`<li class="${i===0?'today':''}"><div class="d">${i===0?'I dag':DAYN[d.getDay()][0].toUpperCase()+DAYN[d.getDay()].slice(1)}<small>${d.getDate()} ${MON[d.getMonth()]}</small></div><div class="what">${what}</div><span></span></li>`}
   rows+=`<li><div class="d">Kväll<small>tor</small></div><div class="what">Läs sista kvällen-kortet</div><button class="btn sm" data-cram="1">Öppna</button></li>`;
   rows+=`<li class="exam"><div class="d">Fre<small>4 dec</small></div><div class="what">Prov Fysik 2: vågor, 10.10–11.40</div><span></span></li>`;
   const skipN=Object.keys(ST.skip).length;
-  return diagCard+`<div class="goal"><b class="big">${todayIds.length}</b><div><b>uppgifter i dag</b><div class="small muted">${core.length} viktiga kvar${bonus.length?`, ${bonus.length} bonus (A-uppgifter och sådant du redan kan)`:''}${skipN?`, ${skipN} överhoppade`:''}.</div></div></div>
+  return diagCard+`<div class="goal"><b class="big">${todayIds.length}</b><div><b>uppgifter i dag</b><div class="small muted">${over?`Ungefär 20 är max för en kväll, så ${over} får vänta som bonus. `:''}${core.length} viktiga kvar${bonus.length?`, ${bonus.length} bonus (A-uppgifter och sådant du redan kan)`:''}${skipN?`, ${skipN} överhoppade`:''}.</div></div></div>
   <div class="row" style="margin-bottom:.8rem">${todayIds.length?`<button class="btn ${diag.length?'':'pri'}" data-queue="${todayIds.join(',')}">Starta dagens pass</button>`:''}${bad?`<button class="btn" data-redo="1">Räkna om fel (${bad})</button>`:''}${!core.length&&bonus.length?`<button class="btn" data-queue="${bonus.map(t=>t.n).join(',')}">Bonusuppgifter (${bonus.length})</button>`:''}</div>
   <ul class="plan">${rows}</ul>`}
 function renderOverview(){
@@ -1406,6 +1429,7 @@ function openTask(n,fromRoute){
   sh.innerHTML=`<div class="sheet-head">
     <button class="ib" data-close aria-label="Stäng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="grow"><b>Uppgift ${n}${queue?` <span class="small muted" style="font-weight:400">(${i+1}/${seq.length} ${queueLabel})</span>`:''}</b><span class="small muted">${TOP[t.t].short}</span> ${levelPills(t.p)}</div>
+    <button class="ib fx" data-tool="calc" aria-label="Räknare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button><button class="ib fx" data-tool="timer" aria-label="Pluggtimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></button>
     <button class="ib" id="flagBtn" aria-pressed="${!!ST.flags[n]}" aria-label="Flagga som osäker" title="Flagga"><svg viewBox="0 0 24 24" fill="${ST.flags[n]?'var(--amber)':'none'}" stroke="${ST.flags[n]?'var(--amber)':'currentColor'}" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     <button class="ib" id="focusBtn" aria-label="Fokusläge" title="Fokusläge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
   </div>
@@ -1474,7 +1498,7 @@ function closeSheets(silent){
   const wasOpen=$('.sheet.on');$$('.sheet').forEach(s=>s.classList.remove('on','focus'));document.body.style.overflow='';if(simStop){simStop();simStop=null}
   if(!silent&&wasOpen){queue=null;if(document.fullscreenElement||document.webkitFullscreenElement)exitFull();go(curView)}
 }
-function toggleFocus(){const sh=$('#taskSheet');sh.classList.toggle('focus');if(sh.classList.contains('focus')){enterFull(sh)}else exitFull()}
+function toggleFocus(){const sh=$('#taskSheet');sh.classList.toggle('focus');if(sh.classList.contains('focus')){enterFull(document.documentElement)}else exitFull()}
 
 /* ---------- fullscreen ---------- */
 const canFS=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
@@ -1486,7 +1510,7 @@ function immersive(on){document.body.classList.toggle('immersive',on)}
 function toggleFull(){
   const open=$('.sheet.on');
   if(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('immersive'))exitFull();
-  else enterFull(open||document.documentElement);
+  else enterFull(document.documentElement);
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){$('#taskSheet').classList.remove('focus')}});
 
@@ -1660,6 +1684,7 @@ SIMS.gitter=box=>{
 /* ---------- modals: search, calc, timer, settings ---------- */
 function openModal(html,onOpen){$('#mbox').innerHTML=html;$('#modal').classList.add('on');if(onOpen)onOpen();}
 function closeModal(){$('#modal').classList.remove('on')}
+function askConfirm(msg,okLabel,fn,danger){openModal(`<h3 style="margin:.2rem 0 .6rem">${msg}</h3><div class="row" style="justify-content:flex-end;margin-top:1rem"><button class="btn" data-mclose>Avbryt</button><button class="btn pri" id="cfOk" ${danger?'style="background:var(--ray);border-color:var(--ray)"':''}>${okLabel}</button></div>`,()=>{$('#cfOk').onclick=()=>{closeModal();fn()};$('#cfOk').focus()})}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 const mhead=t=>`<div class="mhead"><h3>${t}</h3><button class="ib" data-mclose aria-label="Stäng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
 
@@ -1673,6 +1698,8 @@ function openSearch(){openModal(mhead('Sök')+`<input class="search" id="sq" typ
   inp.addEventListener('input',draw);inp.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('#sr .sres');if(f)f.click()}});draw()})}
 
 const CALC_HIST=[];let degMode=true;
+try{const o=JSON.parse(lsGet('vagor-calc')||'null');if(o){(o.h||[]).forEach(x=>CALC_HIST.push(x));degMode=o.deg!==false}}catch(e){}
+function calcSave(){lsSet('vagor-calc',JSON.stringify({h:CALC_HIST,deg:degMode}))}
 function evalExpr(s){s=s.replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\^/g,'**').replace(/²/g,'**2');
   if(!/^[0-9+\-*/().\sa-z_]*$/i.test(s))throw 0;const ids=s.match(/[a-z_]+/gi)||[];const ok=['sin','cos','tan','asin','acos','atan','sqrt','pi','lg','ln','e','ans'];if(ids.some(i=>!ok.includes(i.toLowerCase())))throw 0;
   s=s.replace(/(\d)\s*(pi|sqrt|sin|cos|tan|asin|acos|atan|lg|ln|\()/gi,'$1*$2');
@@ -1685,23 +1712,25 @@ function openCalc(){const keys=['sin(','cos(','tan(','asin(','acos(','atan(','7'
   <div class="keys">${keys.map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div><div class="hist" id="ch"></div>`,()=>{
     const ci=$('#ci'),co=$('#co');ci.focus();
     const hist=()=>{$('#ch').innerHTML=CALC_HIST.map(([e,r])=>`<div>${esc(e)} = <b>${fmtNum(r)}</b></div>`).join('')};hist();
-    const run=()=>{const v=ci.value.replace(/·/g,'*');if(!v.trim())return;try{const r=evalExpr(v);co.textContent='= '+fmtNum(r);CALC_HIST.unshift([ci.value,r]);CALC_HIST.length=Math.min(CALC_HIST.length,12);hist()}catch(e){co.textContent='Kan inte räkna ut det'}};
+    const run=()=>{const v=ci.value.replace(/·/g,'*');if(!v.trim())return;try{const r=evalExpr(v);co.textContent='= '+fmtNum(r);CALC_HIST.unshift([ci.value,r]);CALC_HIST.length=Math.min(CALC_HIST.length,12);calcSave();hist()}catch(e){co.textContent='Kan inte räkna ut det'}};
     ci.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
     ci.addEventListener('input',()=>{try{const r=evalExpr(ci.value.replace(/·/g,'*'));co.textContent='= '+fmtNum(r)}catch(e){co.textContent=''}});
     $$('[data-k]',$('#mbox')).forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='=')run();else if(k==='⌫')ci.value=ci.value.slice(0,-1);else ci.value+=k;ci.dispatchEvent(new Event('input'));if(!matchMedia('(pointer:coarse)').matches)ci.focus()});
-    $('#degBtn').onclick=e=>{degMode=!degMode;e.target.textContent=degMode?'Grader':'Radianer';e.target.setAttribute('aria-pressed',degMode);ci.dispatchEvent(new Event('input'))}})}
+    $('#degBtn').onclick=e=>{degMode=!degMode;calcSave();e.target.textContent=degMode?'Grader':'Radianer';e.target.setAttribute('aria-pressed',degMode);ci.dispatchEvent(new Event('input'))}})}
 
-const TM={mode:'plugg',len:{plugg:25*60,paus:5*60},left:25*60,run:false,end:0,rounds:0};
+const TM={mode:'plugg',len:{plugg:25*60,paus:5*60},left:25*60,run:false,end:0,rounds:0,day:today()};
+try{const o=JSON.parse(lsGet('vagor-timer')||'null');if(o){Object.assign(TM,o,{len:TM.len});if(TM.day!==today()){TM.rounds=0;TM.day=today()}}}catch(e){}
+function tmSave(){lsSet('vagor-timer',JSON.stringify(TM))}
 function tmFmt(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function tmTick(){if(TM.run){TM.left=(TM.end-Date.now())/1000;if(TM.left<=0){if(TM.mode==='plugg')TM.rounds++;TM.mode=TM.mode==='plugg'?'paus':'plugg';TM.left=TM.len[TM.mode];TM.end=Date.now()+TM.left*1000;toast(TM.mode==='paus'?'Bra jobbat! 5 min paus.':'Pausen är slut. Nytt pass.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
+function tmTick(){if(TM.run){TM.left=(TM.end-Date.now())/1000;if(TM.left<=0){if(TM.mode==='plugg')TM.rounds++;TM.mode=TM.mode==='plugg'?'paus':'plugg';TM.left=TM.len[TM.mode];TM.end=Date.now()+TM.left*1000;tmSave();toast(TM.mode==='paus'?'Bra jobbat! 5 min paus.':'Pausen är slut. Nytt pass.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
   const chip=$('#timerChip');chip.classList.toggle('on',TM.run||TM.left<TM.len[TM.mode]);chip.textContent=(TM.mode==='paus'?'Paus ':'')+tmFmt(TM.left);
   const big=$('#tmBig');if(big){big.textContent=tmFmt(TM.left);$('#tmMode').textContent=TM.mode==='plugg'?'Pluggpass':'Paus';$('#tmGo').textContent=TM.run?'Pausa':'Starta';$('#tmR').textContent=`Klara pass i dag: ${TM.rounds}`}}
 setInterval(tmTick,500);
 function openTimer(){openModal(mhead('Pluggtimer')+`<p class="muted small" style="margin:0">25 min plugg, 5 min paus. Timern går vidare även om du stänger rutan.</p><p id="tmMode" style="text-align:center;font-weight:700;margin:.8rem 0 0"></p><div class="timer-big" id="tmBig"></div>
   <div class="row" style="justify-content:center"><button class="btn pri" id="tmGo"></button><button class="btn" id="tmReset">Nollställ</button><button class="btn ghost" id="tmSkip">Hoppa över</button></div><p class="small muted" id="tmR" style="text-align:center"></p>`,()=>{
-  $('#tmGo').onclick=()=>{if(TM.run){TM.run=false}else{TM.run=true;TM.end=Date.now()+TM.left*1000}tmTick()};
-  $('#tmReset').onclick=()=>{TM.run=false;TM.mode='plugg';TM.left=TM.len.plugg;tmTick()};
-  $('#tmSkip').onclick=()=>{TM.mode=TM.mode==='plugg'?'paus':'plugg';TM.left=TM.len[TM.mode];TM.end=Date.now()+TM.left*1000;tmTick()};tmTick()})}
+  $('#tmGo').onclick=()=>{if(TM.run){TM.run=false}else{TM.run=true;TM.end=Date.now()+TM.left*1000}tmTick();tmSave()};
+  $('#tmReset').onclick=()=>{TM.run=false;TM.mode='plugg';TM.left=TM.len.plugg;tmTick();tmSave()};
+  $('#tmSkip').onclick=()=>{TM.mode=TM.mode==='plugg'?'paus':'plugg';TM.left=TM.len[TM.mode];TM.end=Date.now()+TM.left*1000;tmTick();tmSave()};tmTick()})}
 
 function syncText(){const t=SYNC.at?new Date(SYNC.at).toTimeString().slice(0,5):'';
   if(SYNC.cloud)return `<span class="syncdot ${SYNC.state==='error'?'error':'cloud'}"></span>${SYNC.state==='error'?'Kunde inte nå kontot just nu. Sparat i webbläsaren, försöker igen.':'Sparas automatiskt i ditt Claude-konto och följer med till andra enheter.'}${t&&SYNC.state!=='error'?' Senast sparat '+t+'.':''}`;
@@ -1712,7 +1741,7 @@ function openSettings(){const done=Object.keys(ST.status).length;
   <h3 style="font-size:1em;margin-top:1rem">Textstorlek</h3><div class="ctrl" style="margin-top:0">${slider('fsz','Storlek',0.9,1.3,0.05,ST.scale)}</div>
   <h3 style="font-size:1em;margin-top:1rem">Sparning</h3><p class="small" id="syncTxt">${syncText()}</p>
   <p class="small muted">Synkkoden flyttar framstegen mellan Claude-appen, GitHub-versionen och andra webbläsare. Koderna slås ihop: för varje uppgift vinner den senaste ändringen.</p>
-  <div class="row"><button class="btn sm" id="codeCopy">Kopiera synkkod</button><button class="btn sm" id="codePaste">Klistra in synkkod</button></div><div id="codeBox"></div>
+  <div class="row"><button class="btn sm" id="codeCopy">Kopiera synkkod</button><button class="btn sm" id="codePaste">Klistra in synkkod</button></div>${(SYNC.cloud||window.claude)?'':'<div class="row" style="margin-top:.5rem"><button class="btn sm" id="fileSave">Spara säkerhetskopia som fil</button><label class="btn sm" style="cursor:pointer">Läs in fil<input type="file" id="fileLoad" accept=".txt,text/plain" hidden></label></div>'}<div id="codeBox"></div>
   <h3 style="font-size:1em;margin-top:1rem">Framsteg</h3><p class="small muted">${done} uppgifter bedömda, ${Object.keys(ST.flags).length} flaggade, ${Object.keys(ST.notes).length} anteckningar.</p>
   <div class="row"><button class="btn sm" id="expBtn">Kopiera som lista</button><button class="btn sm" id="resBtn" style="color:var(--ray)">Nollställ allt</button></div>
   <h3 style="font-size:1em;margin-top:1rem">Kortkommandon</h3><p class="small"><span class="kbd">/</span> sök &nbsp; <span class="kbd">F</span> helskärm &nbsp; <span class="kbd">←</span> <span class="kbd">→</span> byt uppgift &nbsp; <span class="kbd">Mellanslag</span> nästa steg &nbsp; <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> rätt/delvis/fel &nbsp; <span class="kbd">Esc</span> stäng</p>`,()=>{
@@ -1720,11 +1749,13 @@ function openSettings(){const done=Object.keys(ST.status).length;
   const f=$('#fsz');const fo=()=>$('#fszo').textContent=Math.round(ST.scale*100)+' %';fo();f.oninput=()=>{ST.scale=+f.value;applyPrefs();fo();save()};
   const copy=(txt,ok)=>{const fb=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let r=false;try{r=document.execCommand('copy')}catch(e){}ta.remove();return r};
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok)).catch(()=>{if(fb())toast(ok);else{$('#codeBox').innerHTML=`<textarea class="code" readonly>${esc(txt)}</textarea><p class="small muted">Markera och kopiera texten.</p>`}})};
+  if($('#fileSave')){$('#fileSave').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([syncCode()],{type:'text/plain'}));a.download='vagor-backup-'+today()+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Säkerhetskopian sparas i Hämtade filer')}catch(e){toast('Kunde inte spara filen. Använd synkkoden i stället.')}};
+    $('#fileLoad').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{const m=mergeIn(readCode(t));closeModal();toast(m.changed?'Säkerhetskopian är inläst':'Inget nytt i filen, du har redan allt')}).catch(()=>toast('Filen gick inte att läsa'))}}
   $('#codeCopy').onclick=()=>copy(syncCode(),'Synkkod kopierad. Klistra in den i den andra versionen under ⚙️.');
   $('#codePaste').onclick=()=>{$('#codeBox').innerHTML=`<textarea class="code" id="codeIn" placeholder="Klistra in koden här (börjar med VAG2-)"></textarea><button class="btn sm pri" id="codeGo">Slå ihop</button>`;$('#codeIn').focus();
     $('#codeGo').onclick=()=>{try{const r=readCode($('#codeIn').value);const m=mergeIn(r);if(SYNC.cloud)pushCloud();closeModal();toast(m.changed?'Framstegen är ihopslagna':'Inget nytt i koden, du har redan allt')}catch(e){toast('Koden gick inte att läsa. Kopiera hela koden igen.')}}};
   $('#expBtn').onclick=()=>{const txt=TASKS.map(t=>`${t.n}: ${statusOf(t.n)?STATUS_TXT[statusOf(t.n)]:'–'}${ST.flags[t.n]?' ★':''}`).join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Kopierat. Klistra in i en chatt för att få hjälp med felen.')).catch(()=>toast('Kunde inte kopiera'))};
-  $('#resBtn').onclick=()=>{if(confirm('Nollställa alla bedömningar, flaggor och anteckningar?')){ST.status={};ST.flags={};ST.notes={};ST.read={};ST.last=null;save();closeModal();showView(curView);toast('Allt nollställt')}}})}
+  $('#resBtn').onclick=()=>{askConfirm('Nollställa alla bedömningar, flaggor och anteckningar?','Nollställ',()=>{ST.status={};ST.flags={};ST.notes={};ST.read={};ST.last=null;save();closeModal();showView(curView);toast('Allt nollställt')},true)}})}
 
 /* ---------- uppgiftstyper, recept, snabbtest, dubbletter ---------- */
 const TYPES=[
@@ -1798,9 +1829,7 @@ function openCram(){const sh=$('#topicSheet');
   sh.classList.add('on');sh.scrollTop=0;document.body.style.overflow='hidden'}
 
 /* ---------- provsimulering ---------- */
-const MOCKKEY='vagor-mock-v1',MOCKMIN=90;
-let MOCK=null;try{MOCK=JSON.parse(lsGet(MOCKKEY)||'null')}catch(e){}
-function saveMock(){lsSet(MOCKKEY,JSON.stringify(MOCK))}
+function saveMock(){lsSet(MOCKKEY,JSON.stringify(MOCK));if(SYNC.cloud){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(pushCloud,600)}}
 function pickMock(){const ok=t=>!t.choice&&!t.grid&&t.n!==38;const fresh=a=>{const x=shuffle(a);return x.filter(t=>!statusOf(t.n)).concat(x.filter(t=>statusOf(t.n)))};
   const used=new Set(),out=[];const take=(pool,k)=>{for(const t of fresh(pool)){if(out.length>=99||k<=0)break;const ty=TYPE_OF[t.n].id;if(used.has(ty))continue;used.add(ty);out.push(t.n);k--}};
   take(TASKS.filter(t=>ok(t)&&t.level==='E'),5);take(TASKS.filter(t=>ok(t)&&t.level==='C'),4);take(TASKS.filter(t=>ok(t)&&t.level==='A'),1);
@@ -1811,7 +1840,7 @@ function pts(ids,mark){const s=[0,0,0],m=[0,0,0];ids.forEach(n=>{const p=TASK[n]
 function fmtPts(x){return String(x).replace('.',',')}
 let mockTick=0;
 function openMock(){if(!MOCK)return;const sh=$('#mockSheet');const done=!!MOCK.end;const tot=pts(MOCK.ids);
-  const head=`<div class="sheet-head"><button class="ib" data-close aria-label="Stäng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button><div class="grow"><b>Provsimulering</b><span class="small muted">${MOCK.ids.length} uppgifter, E${tot.m[0]} C${tot.m[1]} A${tot.m[2]}</span></div>${done?'':`<span class="chip-timer on" id="mockClock">--:--</span><button class="btn sm pri" id="mockEnd" style="margin-left:.4rem">Lämna in</button>`}</div>`;
+  const head=`<div class="sheet-head"><button class="ib" data-close aria-label="Stäng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button><div class="grow"><b>Provsimulering</b><span class="small muted">${MOCK.ids.length} uppgifter, E${tot.m[0]} C${tot.m[1]} A${tot.m[2]}</span></div><button class="ib fx" data-tool="calc" aria-label="Räknare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>${done?'':`<span class="chip-timer on" id="mockClock">--:--</span><button class="btn sm pri" id="mockEnd" style="margin-left:.4rem">Lämna in</button>`}</div>`;
   let body;
   if(!done){body=`<div class="panel small">Räkna på papper som på riktigt provet: formelblad och räknare, ingen lösning. Tiden är ${MOCKMIN} min. Tryck <b>Lämna in</b> när du är klar, sedan rättar du själv mot svaren.</div>`+
     MOCK.ids.map((n,i)=>{const t=TASK[n];return `<section class="mockq"><h3>Uppgift ${i+1} <span class="small muted" style="font-weight:400">(häftet nr ${n})</span> ${levelPills(t.p)}</h3><div class="qtext">${t.q}</div>${figFor(t)}</section>`}).join('');}
@@ -1824,18 +1853,19 @@ function openMock(){if(!MOCK)return;const sh=$('#mockSheet');const done=!!MOCK.e
   sh.innerHTML=head+`<div class="sheet-body">${body}</div>`;sh.classList.add('on');document.body.style.overflow='hidden';
   clearInterval(mockTick);
   if(!done){const tick=()=>{const c=$('#mockClock');if(!c||!sh.classList.contains('on')){clearInterval(mockTick);return}const ms=mockLeft();c.textContent=tmFmt(ms/1000);if(ms<=0){clearInterval(mockTick);toast('Tiden är ute. Lämna in och rätta.')}};tick();mockTick=setInterval(tick,1000);
-    $('#mockEnd').onclick=()=>{if(confirm('Lämna in och visa svaren?')){MOCK.end=Date.now();saveMock();openMock();sh.scrollTop=0}}}
+    $('#mockEnd').onclick=()=>askConfirm('Lämna in och visa svaren?','Lämna in',()=>{MOCK.end=Date.now();saveMock();openMock();sh.scrollTop=0})}
   else{$$('[data-mrate]',sh).forEach(b=>b.onclick=()=>{const n=+b.dataset.mrate,v=b.dataset.v;MOCK.marks[n]=v;ST.status[n]=v;saveMock();save();const y=sh.scrollTop;openMock();sh.scrollTop=y});
-    $('#mockNew').onclick=()=>{if(confirm('Starta en ny provsimulering? Resultatet ovan försvinner.'))startMock()}}}
+    $('#mockNew').onclick=()=>askConfirm('Starta en ny provsimulering? Resultatet ovan ersätts.','Starta ny',startMock)}}
 function mockCard(){if(!MOCK)return `<span class="small muted">90 min, 10 blandade uppgifter (E, C och en A). Gör den gärna i morgon eftermiddag.</span>`;
   if(!MOCK.end){const ms=mockLeft();return `<span class="small muted">Pågår: ${ms>0?tmFmt(ms/1000)+' kvar':'tiden är ute, lämna in'}.</span>`}
   const sc=pts(MOCK.ids,n=>MOCK.marks[n]);return `<span class="small muted">Senaste: E ${fmtPts(sc.s[0])}/${sc.m[0]}, C ${fmtPts(sc.s[1])}/${sc.m[1]}, A ${fmtPts(sc.s[2])}/${sc.m[2]}.</span>`}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-diag],[data-cram],[data-skip],[data-queue],[data-go],[data-task],[data-topic],[data-close],[data-plan],[data-redo],[data-markread],[data-fullscreen],[data-mclose],[data-f]');if(!el)return;
+  const el=e.target.closest('[data-tool],[data-diag],[data-cram],[data-skip],[data-queue],[data-go],[data-task],[data-topic],[data-close],[data-plan],[data-redo],[data-markread],[data-fullscreen],[data-mclose],[data-f]');if(!el)return;
   const d=el.dataset;
   if(d.mclose!==undefined){closeModal();return}
+  if(d.tool){d.tool==='calc'?openCalc():openTimer();return}
   if(el.closest('#modal'))closeModal();
   if(d.f){LF[d.f]=d.v;drawList();return}
   if(d.close!==undefined){closeSheets();return}
@@ -1870,6 +1900,8 @@ document.addEventListener('keydown',e=>{
 setInterval(()=>{if(curView==='oversikt'&&!$('.sheet.on')){const cd=countdownParts(),c=$('.count');if(c&&cd)c.innerHTML=`<div><b>${cd.d}</b><span>${cd.d===1?'dag':'dagar'}</span></div><div><b>${cd.h}</b><span>${cd.h===1?'timme':'timmar'}</span></div><div><b>${cd.m}</b><span>minuter</span></div>`}},30000);
 
 renderNav();route();
+{const top=$('.top'),setTop=()=>{if(top.offsetHeight)document.documentElement.style.setProperty('--toph',top.offsetHeight+'px')};setTop();try{new ResizeObserver(setTop).observe(top)}catch(e){window.addEventListener('resize',setTop)}
+ const mo=new MutationObserver(()=>document.body.classList.toggle('sheet-open',!!$('.sheet.on')));$$('.sheet').forEach(x=>mo.observe(x,{attributes:true,attributeFilter:['class']}))}
 /* ---------- cloud save (claude.ai): per person, merged item by item ---------- */
 (async()=>{
   if(!window.claude||typeof window.claude.use!=='function')return;
