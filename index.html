@@ -4,14 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vågor – Fysik 2</title>
-<meta name="theme-color" content="#0B7A85">
-<meta name="description" content="Pluggapp för Fysik 2: vågor. Genomgångar, simuleringar och lösta uppgifter.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vågor">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -1495,10 +1487,13 @@ function openTask(n,fromRoute){
   sh.ontouchend=e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>80&&Math.abs(dy)<50){if(dx<0&&next)go('u'+next);if(dx>0&&prev)go('u'+prev)}};
 }
 function closeSheets(silent){
-  const wasOpen=$('.sheet.on');$$('.sheet').forEach(s=>s.classList.remove('on','focus'));document.body.style.overflow='';if(simStop){simStop();simStop=null}
-  if(!silent&&wasOpen){queue=null;if(document.fullscreenElement||document.webkitFullscreenElement)exitFull();go(curView)}
+  const wasOpen=$('.sheet.on'),wasFocus=$('#taskSheet').classList.contains('focus');$$('.sheet').forEach(s=>s.classList.remove('on','focus'));document.body.style.overflow='';if(simStop){simStop();simStop=null}
+  /* helskärm som man själv slog på ligger kvar; bara fokuslägets egen helskärm stängs */
+  if(!silent&&wasOpen){queue=null;if(wasFocus&&focusFS){focusFS=false;exitFull()}go(curView)}
 }
-function toggleFocus(){const sh=$('#taskSheet');sh.classList.toggle('focus');if(sh.classList.contains('focus')){enterFull(document.documentElement)}else exitFull()}
+let focusFS=false;
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('immersive'));
+function toggleFocus(){const sh=$('#taskSheet');sh.classList.toggle('focus');if(sh.classList.contains('focus')){focusFS=!isFull();if(focusFS)enterFull(document.documentElement)}else{if(focusFS)exitFull();focusFS=false}}
 
 /* ---------- fullscreen ---------- */
 const canFS=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
@@ -1512,7 +1507,7 @@ function toggleFull(){
   if(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('immersive'))exitFull();
   else enterFull(document.documentElement);
 }
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){$('#taskSheet').classList.remove('focus')}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){$('#taskSheet').classList.remove('focus');focusFS=false}});
 
 /* ---------- formulas ---------- */
 function renderFormulas(){
@@ -1923,3 +1918,4 @@ renderNav();route();
 </script>
 </body>
 </html>
+
